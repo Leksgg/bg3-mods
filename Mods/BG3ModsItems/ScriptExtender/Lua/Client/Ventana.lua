@@ -1,6 +1,6 @@
 -- Ventana dentro del juego: buscar un arma, armadura o pieza de equipo y
--- pedirla. Se abre y se cierra con Ctrl+Shift+O o con el comando de consola
--- «!objetos».
+-- pedirla. Se abre y se cierra con Ctrl+Shift+O (la letra o) o Ctrl+Shift+0
+-- (el cero), o con el comando de consola «!objetos».
 
 local Catalogo = Ext.Require("Shared/Catalogo.lua")
 local Fuente = Ext.Require("Shared/Fuente.lua")
@@ -98,7 +98,7 @@ local function refrescar()
         local icono = Fuente.icono(entrada.plantilla)
         if icono then
             -- Un icono que el juego no encuentra no debe dejar la lista a medias.
-            local ok, imagen = pcall(celdaIcono.AddIcon, celdaIcono, icono, TAMANO_ICONO)
+            local ok, imagen = pcall(celdaIcono.AddImage, celdaIcono, icono, TAMANO_ICONO)
             if ok and imagen then
                 ficha(imagen, entrada)
             end
@@ -150,8 +150,12 @@ local function alternar()
     ui.ventana.Open = not ui.ventana.Open
 end
 
+-- La letra O y el cero se confunden al leerlos, así que el atajo vale con los
+-- dos: la O, el cero de la fila de números y el del teclado numérico.
+local TECLAS_ATAJO = { O = true, NUM_0 = true, KP_0 = true }
+
 Ext.Events.KeyInput:Subscribe(function(e)
-    if e.Event ~= "KeyDown" or e.Repeat or e.Key ~= "O" then
+    if e.Event ~= "KeyDown" or e.Repeat or not TECLAS_ATAJO[tostring(e.Key)] then
         return
     end
     local m = e.Modifiers

@@ -13,7 +13,7 @@ La documentación del proyecto (estado, decisiones, pendientes) está en el vaul
 
 ## Uso
 
-- **Abrir o cerrar la ventana:** `Ctrl+Shift+O`, o el comando `!objetos` en la consola de Script Extender.
+- **Abrir o cerrar la ventana:** `Ctrl+Shift+O` (la letra o) o `Ctrl+Shift+0` (el cero); valen los dos, porque se confunden al leerlos. También el comando `!objetos` en la consola de Script Extender.
 - **Filtros:** busca por nombre o por ID interno (`WPN_Longsword_1`), sin importar tildes ni mayúsculas, y filtra por tipo (Armas, Armaduras, Equipo) y por rareza.
 - **Cómo reconocer cada objeto:** cada fila lleva el icono del inventario. Al pasar el ratón por el icono o el nombre sale una ficha con la descripción del juego, el ID interno y la plantilla. Las estadísticas de daño o armadura no salen, porque esa ficha la dibuja el propio juego.
 - **Pedir un objeto:** elige la cantidad (de 1 a 20) y pulsa «Dar» en la fila del objeto.
