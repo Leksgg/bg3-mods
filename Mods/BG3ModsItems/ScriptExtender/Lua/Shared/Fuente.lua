@@ -164,6 +164,35 @@ function Fuente.detalle(entrada)
     return nil
 end
 
+-- Todos los efectos de un objeto en bruto: los suyos y los de sus pasivas.
+-- Para Efectos.caracteristicas.
+function Fuente.efectosEnBruto(entrada)
+    local textos = {}
+    local detalle = Fuente.detalle(entrada)
+    if detalle == nil then
+        return textos
+    end
+    for _, b in ipairs(detalle.boosts or {}) do
+        if type(b) == "string" and b ~= "" then
+            textos[#textos + 1] = b
+        end
+    end
+    for _, grupo in ipairs(detalle.pasivas or {}) do
+        if type(grupo) == "string" then
+            for pasiva in string.gmatch(grupo, "[^;]+") do
+                local ok, boosts = pcall(function()
+                    local s = Ext.Stats.Get(pasiva)
+                    return s and s.Boosts or nil
+                end)
+                if ok and type(boosts) == "string" and boosts ~= "" then
+                    textos[#textos + 1] = boosts
+                end
+            end
+        end
+    end
+    return textos
+end
+
 -- Nombre, descripción y parámetros de una pasiva o un conjuro, ya traducidos.
 function Fuente.textoDe(nombreStat)
     local ok, texto = pcall(function()

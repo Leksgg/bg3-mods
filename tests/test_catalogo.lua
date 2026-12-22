@@ -194,6 +194,28 @@ prueba("buscar filtra por categoría y rareza", function()
     igual(r[1].plantilla, "t-daga")
 end)
 
+prueba("buscar filtra por característica", function()
+    local copia = {}
+    for i, e in ipairs(entradas) do
+        copia[i] = {}
+        for k, v in pairs(e) do copia[i][k] = v end
+    end
+    copia[1].caracteristicas = { ["Sabiduría"] = true }
+    copia[2].caracteristicas = { ["Sabiduría"] = true, ["Fuerza"] = true }
+    copia[3].caracteristicas = {}
+    local r, total = Catalogo.buscar(copia, "", "Todo", "Todas", nil, "Sabiduría")
+    igual(total, 2)
+    r, total = Catalogo.buscar(copia, "", "Todo", "Todas", nil, "Fuerza")
+    igual(total, 1)
+    igual(r[1].plantilla, copia[2].plantilla)
+    r, total = Catalogo.buscar(copia, "", "Todo", "Todas", nil, "Carisma")
+    igual(total, 0, "sin etiquetar o sin esa característica no entra")
+    r, total = Catalogo.buscar(copia, "", "Todo", "Todas", nil, "Todas")
+    igual(total, #copia)
+    r, total = Catalogo.buscar(copia, "", "Todo", "Todas", nil, nil)
+    igual(total, #copia)
+end)
+
 prueba("buscar respeta el límite pero cuenta el total", function()
     local r, total = Catalogo.buscar(entradas, "", "Todo", "Todas", 3)
     igual(#r, 3, "filas")

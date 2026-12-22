@@ -89,11 +89,34 @@ local function ficha(elemento, entrada)
     end
 end
 
+-- El filtro «Característica»: «Todas» y las seis.
+local CARACTERISTICAS = { "Todas" }
+for _, c in ipairs(Efectos.CARACTERISTICAS) do
+    CARACTERISTICAS[#CARACTERISTICAS + 1] = c
+end
+
+-- Apunta en cada objeto a qué características afecta. Recorre todo el catálogo,
+-- así que se hace una sola vez, la primera que se usa ese filtro.
+local etiquetado = false
+local function etiquetar()
+    if etiquetado then
+        return
+    end
+    for _, entrada in ipairs(entradas) do
+        entrada.caracteristicas = Efectos.caracteristicas(Fuente.efectosEnBruto(entrada))
+    end
+    etiquetado = true
+end
+
 local function refrescar()
     local texto = ui.busqueda.Text
     local cat = tipos[ui.categoria.SelectedIndex + 1]
     local rareza = Catalogo.RAREZAS[ui.rareza.SelectedIndex + 1]
-    local resultado, total = Catalogo.buscar(entradas, texto, cat, rareza, LIMITE_FILAS)
+    local car = CARACTERISTICAS[ui.caracteristica.SelectedIndex + 1]
+    if car ~= "Todas" then
+        etiquetar()
+    end
+    local resultado, total = Catalogo.buscar(entradas, texto, cat, rareza, LIMITE_FILAS, car)
 
     ui.lista:RemoveAllChildren()
     if total == 0 then
@@ -143,6 +166,9 @@ local function crear()
     ui.rareza = ventana:AddCombo("Rareza")
     ui.rareza.Options = Catalogo.RAREZAS
     ui.rareza.SelectedIndex = 0
+    ui.caracteristica = ventana:AddCombo("Característica")
+    ui.caracteristica.Options = CARACTERISTICAS
+    ui.caracteristica.SelectedIndex = 0
     ui.cantidad = ventana:AddInputInt("Cantidad", 1)
     ui.aviso = ventana:AddText("")
     ventana:AddSeparator()
@@ -151,6 +177,7 @@ local function crear()
     ui.busqueda.OnChange = refrescar
     ui.categoria.OnChange = refrescar
     ui.rareza.OnChange = refrescar
+    ui.caracteristica.OnChange = refrescar
 end
 
 local function alternar()

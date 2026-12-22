@@ -158,6 +158,15 @@ local function sinCondicion(boost)
     return boost
 end
 
+-- "2" -> "+2", "-1" -> "-1", "1d4" -> "+1d4".
+local function conSigno(valor)
+    valor = recortar(tostring(valor or ""))
+    if string.sub(valor, 1, 1) == "-" or string.sub(valor, 1, 1) == "+" then
+        return valor
+    end
+    return "+" .. valor
+end
+
 -- Un efecto del objeto en una línea legible. Devuelve:
 --   nil, nombreDeConjuro   si desbloquea un conjuro
 --   nil                    si es un efecto interno que no se muestra
@@ -181,7 +190,13 @@ function Efectos.boost(texto)
     elseif nombre == "AC" then
         linea = "Clase de armadura +" .. tostring(a[1])
     elseif nombre == "Ability" and CARACTERISTICA[a[1]] then
-        linea = CARACTERISTICA[a[1]] .. " +" .. tostring(a[2])
+        linea = CARACTERISTICA[a[1]] .. " " .. conSigno(a[2])
+    elseif nombre == "RollBonus" and a[1] == "SavingThrow" and CARACTERISTICA[a[3] or ""] then
+        linea = "Tiradas de salvación de " .. CARACTERISTICA[a[3]] .. " " .. conSigno(a[2])
+    elseif nombre == "RollBonus" and a[1] == "RawAbility" and CARACTERISTICA[a[3] or ""] then
+        linea = "Pruebas de " .. CARACTERISTICA[a[3]] .. " " .. conSigno(a[2])
+    elseif (nombre == "Advantage" or nombre == "Disadvantage") and a[1] == "SavingThrow" and CARACTERISTICA[a[2] or ""] then
+        linea = (nombre == "Advantage" and "Ventaja" or "Desventaja") .. " en tiradas de salvación de " .. CARACTERISTICA[a[2]]
     elseif nombre == "AbilityOverrideMinimum" and CARACTERISTICA[a[1]] then
         linea = CARACTERISTICA[a[1]] .. " sube a " .. tostring(a[2]) .. " si era menor"
     elseif nombre == "Resistance" and DANO[a[1]] and a[2] == "Resistant" then
@@ -257,7 +272,9 @@ end
 -- "Nombre: descripción" de una pasiva o un conjuro; nil si el juego no le da nombre.
 local function texto_de(nombreStat, buscar, limpiar)
     local t = buscar(nombreStat)
-    if t == nil or t.nombre == nil or t.nombre == "" then
+    -- Un nombre que empieza por "%%%" es un texto de relleno del juego: la
+    -- pasiva es interna y su ficha tampoco la enseña.
+    if t == nil or t.nombre == nil or t.nombre == "" or string.sub(t.nombre, 1, 3) == "%%%" then
         return nil
     end
     local descripcion = Efectos.rellenar(t.descripcion, t.params)
@@ -265,6 +282,42 @@ local function texto_de(nombreStat, buscar, limpiar)
         descripcion = limpiar(descripcion)
     end
     return t.nombre, descripcion
+end
+
+Efectos.CARACTERISTICAS = { "Fuerza", "Destreza", "Constitución", "Inteligencia", "Sabiduría", "Carisma" }
+
+-- En qué posición nombra cada efecto la característica a la que afecta.
+-- Lo que va dentro de una condición IF(...) no cuenta: «si tu Fuerza es menor
+-- de 13» es un requisito, no un efecto sobre la Fuerza.
+local DONDE = {
+    Ability = { [""] = 1 },
+    AbilityOverrideMinimum = { [""] = 1 },
+    RollBonus = { SavingThrow = 3, RawAbility = 3 },
+    Advantage = { SavingThrow = 2 },
+    Disadvantage = { SavingThrow = 2 },
+    ProficiencyBonus = { SavingThrow = 2 },
+}
+
+-- A qué características afecta un objeto, a partir de todos sus efectos (los
+-- suyos y los de sus pasivas). Devuelve un conjunto: { ["Sabiduría"] = true }.
+function Efectos.caracteristicas(textos)
+    local conjunto = {}
+    for _, texto in ipairs(textos or {}) do
+        if type(texto) == "string" then
+            for _, b in ipairs(partir(texto, ";")) do
+                local nombre, a = llamada(sinCondicion(b))
+                local posiciones = nombre and DONDE[nombre]
+                if posiciones then
+                    local posicion = posiciones[""] or posiciones[a[1] or ""]
+                    local car = posicion and CARACTERISTICA[a[posicion] or ""]
+                    if car then
+                        conjunto[car] = true
+                    end
+                end
+            end
+        end
+    end
+    return conjunto
 end
 
 -- Las líneas de la ficha, en orden: números, efectos, pasivas y conjuros.

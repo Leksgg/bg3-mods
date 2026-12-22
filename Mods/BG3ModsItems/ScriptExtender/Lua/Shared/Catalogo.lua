@@ -187,15 +187,18 @@ function Catalogo.categoriasCon(entradas)
     return lista
 end
 
--- Filtra por texto (todas las palabras deben aparecer), categoría y rareza.
+-- Filtra por texto (todas las palabras deben aparecer), categoría, rareza y
+-- característica a la que afecta (entrada.caracteristicas, que rellena la ventana).
 -- Devuelve como mucho `limite` entradas y el total de coincidencias.
-function Catalogo.buscar(entradas, texto, cat, rareza, limite)
+function Catalogo.buscar(entradas, texto, cat, rareza, limite, caracteristica)
     local buscadas = palabras(texto)
     local resultado = {}
     local total = 0
     for _, entrada in ipairs(entradas) do
         local coincide = (cat == nil or cat == "Todo" or entrada.categoria == cat)
             and (rareza == nil or rareza == "Todas" or entrada.rareza == rareza)
+            and (caracteristica == nil or caracteristica == "Todas"
+                or (entrada.caracteristicas ~= nil and entrada.caracteristicas[caracteristica] == true))
         if coincide then
             for _, palabra in ipairs(buscadas) do
                 if not string.find(entrada.busqueda, palabra, 1, true) then

@@ -40,6 +40,7 @@ local TEXTOS = {
         params = "Distance(3)",
     },
     PasivaSinNombre = { nombre = "", descripcion = "no debe salir" },
+    PasivaDeRelleno = { nombre = "%%% Mag Shield Amulet Resource", descripcion = "no debe salir" },
     PasivaSinDescripcion = { nombre = "Solo nombre" },
 }
 local function buscar(nombre) return TEXTOS[nombre] end
@@ -122,6 +123,43 @@ prueba("boost: quita la condición y la avisa", function()
     igual(Efectos.boost("IF(A()):RollBonus(Attack,1)"), "Efecto: RollBonus(Attack,1)")
 end)
 
+prueba("boost: efectos sobre una característica", function()
+    igual(Efectos.boost("Ability(Strength,-1)"), "Fuerza -1")
+    igual(Efectos.boost("Ability(Wisdom,2,20)"), "Sabiduría +2")
+    igual(Efectos.boost("RollBonus(SavingThrow,1,Wisdom)"), "Tiradas de salvación de Sabiduría +1")
+    igual(Efectos.boost("RollBonus(SavingThrow,-1,Charisma)"), "Tiradas de salvación de Carisma -1")
+    igual(Efectos.boost("RollBonus(RawAbility,1d4,Strength)"), "Pruebas de Fuerza +1d4")
+    igual(Efectos.boost("Advantage(SavingThrow,Constitution)"), "Ventaja en tiradas de salvación de Constitución")
+    igual(Efectos.boost("Disadvantage(SavingThrow,Dexterity)"), "Desventaja en tiradas de salvación de Destreza")
+    igual(Efectos.boost("RollBonus(SavingThrow,1)"), "Efecto: RollBonus(SavingThrow,1)")
+end)
+
+local function lista(conjunto)
+    local l = {}
+    for _, c in ipairs(Efectos.CARACTERISTICAS) do
+        if conjunto[c] then l[#l + 1] = c end
+    end
+    return table.concat(l, ",")
+end
+
+prueba("caracteristicas: las formas que usa el juego", function()
+    igual(lista(Efectos.caracteristicas({ "Ability(Wisdom,2)" })), "Sabiduría")
+    igual(lista(Efectos.caracteristicas({ "AbilityOverrideMinimum(Strength,19)" })), "Fuerza")
+    igual(lista(Efectos.caracteristicas({ "RollBonus(SavingThrow,1,Constitution);RollBonus(RawAbility,1,Charisma)" })), "Constitución,Carisma")
+    igual(lista(Efectos.caracteristicas({ "Advantage(SavingThrow, Dexterity)", "ProficiencyBonus(SavingThrow,Intelligence)" })), "Destreza,Inteligencia")
+    igual(lista(Efectos.caracteristicas({ "Disadvantage(SavingThrow,Wisdom)" })), "Sabiduría")
+    igual(#Efectos.CARACTERISTICAS, 6)
+end)
+
+prueba("caracteristicas: un requisito o un conjuro no cuentan", function()
+    igual(lista(Efectos.caracteristicas({ "IF(Strength < 13):Disadvantage(AttackRoll)" })), "")
+    igual(lista(Efectos.caracteristicas({ "IF(HasStrength(context.Source)):RollBonus(SavingThrow,1,Wisdom)" })), "Sabiduría")
+    igual(lista(Efectos.caracteristicas({ "UnlockSpell(Target_X,,,,Wisdom)" })), "")
+    igual(lista(Efectos.caracteristicas({ "Advantage(Skill,Stealth)", "RollBonus(Attack,1)", "RollBonus(SavingThrow,1)" })), "")
+    igual(lista(Efectos.caracteristicas({ "Advantage(AttackRoll)", "WeaponEnchantment(1)", "", 5 })), "")
+    igual(lista(Efectos.caracteristicas(nil)), "")
+end)
+
 prueba("lineas: los guantes de la captura", function()
     local l = Efectos.lineas({
         claseArmadura = 0,
@@ -162,7 +200,7 @@ end)
 
 prueba("lineas: sin versátil, sin repetir y sin nombre", function()
     local l = Efectos.lineas({ dano = "1d4", tipoDano = "Piercing", versatil = "None",
-        pasivas = { "PasivaSinNombre;PasivaSinDescripcion;PasivaSinDescripcion", "NoExiste" },
+        pasivas = { "PasivaSinNombre;PasivaDeRelleno;PasivaSinDescripcion;PasivaSinDescripcion", "NoExiste" },
         boosts = { "UnlockSpell(ConjuroDesconocido);UnlockSpell(ConjuroDesconocido)" } }, buscar)
     igual(l[1], "Daño: 1~4 perforante")
     igual(l[2], "Solo nombre")
