@@ -25,9 +25,10 @@ local Paso = {}
 -- segundo (medido: 240 de 240).
 Paso.NORMAL = 3.75
 
--- «Un poco más rápido». La rápida queda en 5,625 m/s, algo por debajo de los
--- 6 m/s con los que el juego mueve a los personajes en combate.
-Paso.FACTOR = 1.5
+-- El doble: 7,5 m/s. Con una vez y media (5,625) se notaba poco, porque
+-- quedaba por debajo de los 6 m/s con los que el juego ya mueve a los
+-- personajes en combate. Para que se note hay que pasar de esos 6.
+Paso.FACTOR = 2
 Paso.RAPIDA = Paso.NORMAL * Paso.FACTOR
 
 -- El juego guarda las velocidades con menos decimales que Lua.

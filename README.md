@@ -34,7 +34,7 @@ La documentación del proyecto (estado, decisiones, pendientes) está en el vaul
 
 ## Uso del paso ligero
 
-- **Qué cambia:** la velocidad a la que corren los personajes del grupo fuera de combate: de 3,75 a 5,625 metros por segundo (una vez y media).
+- **Qué cambia:** la velocidad a la que corren los personajes del grupo fuera de combate: de 3,75 a 7,5 metros por segundo (el doble).
 - **Qué no cambia:** el combate. Ahí el juego mueve a los personajes con otra velocidad, y lo que pueden andar en un turno depende de su movimiento, que el mod no toca. Tampoco cambian andar ni el sigilo.
 - **A quién:** a todos los personajes del grupo, también a los que entren después. A quien sale del grupo se le devuelve su velocidad. Las invocaciones y los familiares no están incluidos. Un personaje cuya plantilla no corre a la velocidad normal (una forma animal, por ejemplo) se deja como está.
 - **Activar y desactivar:** nace activo. Ctrl + Shift + la letra «v» lo apaga o lo enciende para todo el grupo, y un aviso en pantalla dice cómo ha quedado durante unos segundos. El mismo aviso sale al entrar en la partida. El estado se guarda con la partida. También vale, en la consola del servidor de Script Extender, `!paso off`, `!paso on` y `!paso`.
