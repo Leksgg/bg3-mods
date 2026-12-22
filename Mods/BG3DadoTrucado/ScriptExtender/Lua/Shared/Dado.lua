@@ -1,10 +1,15 @@
 -- Dado trucado: las tiradas del grupo salen siempre 20.
 --
--- Lógica pura, sin llamadas al juego. Recibe un «juego» con tres funciones:
+-- Lógica pura, sin llamadas al juego. Recibe un «juego» con cuatro funciones:
 --
 -- juego.grupo()             -> lista de personajes del grupo
 -- juego.poner(personaje, efecto)
 -- juego.quitar(personaje, efecto)
+-- juego.luego(fn)           -> ejecuta fn un instante después
+--
+-- El juego aplica las órdenes de quitar al final del mismo instante: si se
+-- quita un efecto y se pone a continuación, se queda sin ninguno. Por eso
+-- nunca se pone en el mismo instante en que se ha quitado: se pone «luego».
 --
 -- Los efectos se guardan con la partida, así que quitar el mod no los quita:
 -- hay que desactivar el dado antes (Dado.activar(false)).
@@ -24,20 +29,38 @@ Dado.EFECTOS = {
 function Dado.nuevo(juego)
     local dado = { activo = true }
 
-    -- Se quita antes de poner: poner dos veces el mismo efecto lo duplica.
-    function dado.aplicar(personaje)
+    -- El último turno pedido para cada personaje. Una orden de poner que
+    -- quedó esperando se anula si después llega otra para el mismo personaje.
+    local turno = {}
+
+    local function quitarTodo(personaje)
         for _, efecto in ipairs(Dado.EFECTOS) do
             juego.quitar(personaje, efecto)
-            if dado.activo then
-                juego.poner(personaje, efecto)
-            end
         end
     end
 
-    function dado.retirar(personaje)
-        for _, efecto in ipairs(Dado.EFECTOS) do
-            juego.quitar(personaje, efecto)
+    -- Se quita antes de poner, porque poner dos veces el mismo efecto lo
+    -- duplica; y se pone un instante después, no a continuación.
+    function dado.aplicar(personaje)
+        local mio = (turno[personaje] or 0) + 1
+        turno[personaje] = mio
+        quitarTodo(personaje)
+        if not dado.activo then
+            return
         end
+        juego.luego(function()
+            if turno[personaje] ~= mio or not dado.activo then
+                return
+            end
+            for _, efecto in ipairs(Dado.EFECTOS) do
+                juego.poner(personaje, efecto)
+            end
+        end)
+    end
+
+    function dado.retirar(personaje)
+        turno[personaje] = (turno[personaje] or 0) + 1
+        quitarTodo(personaje)
     end
 
     -- Deja a todo el grupo como diga el interruptor.

@@ -6,6 +6,10 @@ local Dado = Ext.Require("Shared/Dado.lua")
 -- Con este nombre se marcan los efectos, para quitar solo los de este mod.
 local ORIGEN = "BG3DadoTrucado"
 
+-- Lo que se espera entre quitar y poner. Con 250 ms, medido en el juego, queda
+-- una sola copia de cada efecto; sin espera, ninguna.
+local ESPERA_MS = 250
+
 local dado = Dado.nuevo({
     grupo = function()
         local lista = {}
@@ -19,6 +23,14 @@ local dado = Dado.nuevo({
     end,
     quitar = function(personaje, efecto)
         Osi.RemoveBoosts(personaje, efecto, 0, ORIGEN, "")
+    end,
+    luego = function(fn)
+        Ext.Timer.WaitFor(ESPERA_MS, function()
+            local ok, err = pcall(fn)
+            if not ok then
+                Ext.Log.PrintError("BG3DadoTrucado: fallo al poner el dado: " .. tostring(err))
+            end
+        end)
     end,
 })
 
