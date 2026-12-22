@@ -1,0 +1,153 @@
+-- Catálogo de objetos que se pueden pedir: armas, armaduras y equipo.
+--
+-- Lógica pura, sin llamadas al juego: recibe una «fuente» con tres funciones
+-- y devuelve las entradas ya clasificadas. Así se prueba fuera del juego
+-- (tests/test_catalogo.lua) y en el juego se le pasa la fuente real
+-- (Client/Fuente.lua).
+--
+-- fuente.listar(tipo)        -> lista de nombres de stats del tipo "Weapon" o "Armor"
+-- fuente.stat(nombre)        -> { Slot = ..., Rarity = ..., RootTemplate = ... } o nil
+-- fuente.nombre(templateId)  -> nombre visible del objeto en el idioma del juego, o nil
+
+local Catalogo = {}
+
+Catalogo.CATEGORIAS = { "Todo", "Armas", "Armaduras", "Equipo" }
+
+Catalogo.RAREZAS = { "Todas", "Común", "Poco común", "Rara", "Muy rara", "Legendaria" }
+
+local RAREZA_VISIBLE = {
+    Common = "Común",
+    Uncommon = "Poco común",
+    Rare = "Rara",
+    VeryRare = "Muy rara",
+    Legendary = "Legendaria",
+}
+
+-- Ropa de campamento y ropa interior: no es equipo de combate.
+local RANURAS_FUERA = {
+    Underwear = true,
+    VanityBody = true,
+    VanityBoots = true,
+}
+
+-- Una ranura de armadura que no sea el torso ni un escudo cuenta como «Equipo»
+-- (casco, capa, guantes, botas, amuleto, anillo, instrumento).
+local function categoria(tipo, ranura)
+    if tipo == "Weapon" then
+        return "Armas"
+    end
+    if ranura == nil or ranura == "" then
+        return "Equipo"
+    end
+    if RANURAS_FUERA[ranura] then
+        return nil
+    end
+    if ranura == "Breast" or string.find(ranura, "Offhand", 1, true) then
+        return "Armaduras"
+    end
+    return "Equipo"
+end
+Catalogo.categoria = categoria
+
+local ACENTOS = {
+    { "á", "a" }, { "é", "e" }, { "í", "i" }, { "ó", "o" }, { "ú", "u" }, { "ü", "u" }, { "ñ", "n" },
+    { "Á", "a" }, { "É", "e" }, { "Í", "i" }, { "Ó", "o" }, { "Ú", "u" }, { "Ü", "u" }, { "Ñ", "n" },
+}
+
+-- Minúsculas y sin tildes, para que «espada» encuentre «Espada» y «baston» encuentre «Bastón».
+local function normalizar(texto)
+    texto = texto or ""
+    for _, par in ipairs(ACENTOS) do
+        texto = string.gsub(texto, par[1], par[2])
+    end
+    return string.lower(texto)
+end
+Catalogo.normalizar = normalizar
+
+local function palabras(texto)
+    local lista = {}
+    for palabra in string.gmatch(normalizar(texto), "%S+") do
+        lista[#lista + 1] = palabra
+    end
+    return lista
+end
+
+-- Construye la lista de entradas, ordenada por nombre, sin duplicados por plantilla.
+function Catalogo.construir(fuente)
+    local entradas = {}
+    local vistas = {}
+    for _, tipo in ipairs({ "Weapon", "Armor" }) do
+        for _, nombreStat in ipairs(fuente.listar(tipo) or {}) do
+            -- Las stats que empiezan por "_" son bases abstractas, no objetos reales.
+            if string.sub(nombreStat, 1, 1) ~= "_" then
+                local stat = fuente.stat(nombreStat)
+                local plantilla = stat and stat.RootTemplate
+                if plantilla and plantilla ~= "" and not vistas[plantilla] then
+                    local cat = categoria(tipo, stat.Slot)
+                    local nombre = cat and fuente.nombre(plantilla)
+                    if nombre and nombre ~= "" then
+                        vistas[plantilla] = true
+                        entradas[#entradas + 1] = {
+                            plantilla = plantilla,
+                            stat = nombreStat,
+                            nombre = nombre,
+                            categoria = cat,
+                            rareza = RAREZA_VISIBLE[stat.Rarity] or "Común",
+                            clave = normalizar(nombre),
+                        }
+                    end
+                end
+            end
+        end
+    end
+    table.sort(entradas, function(a, b)
+        if a.clave ~= b.clave then
+            return a.clave < b.clave
+        end
+        return a.plantilla < b.plantilla
+    end)
+    return entradas
+end
+
+-- Filtra por texto (todas las palabras deben aparecer), categoría y rareza.
+-- Devuelve como mucho `limite` entradas y el total de coincidencias.
+function Catalogo.buscar(entradas, texto, cat, rareza, limite)
+    local buscadas = palabras(texto)
+    local resultado = {}
+    local total = 0
+    for _, entrada in ipairs(entradas) do
+        local coincide = (cat == nil or cat == "Todo" or entrada.categoria == cat)
+            and (rareza == nil or rareza == "Todas" or entrada.rareza == rareza)
+        if coincide then
+            for _, palabra in ipairs(buscadas) do
+                if not string.find(entrada.clave, palabra, 1, true) then
+                    coincide = false
+                    break
+                end
+            end
+        end
+        if coincide then
+            total = total + 1
+            if limite == nil or #resultado < limite then
+                resultado[#resultado + 1] = entrada
+            end
+        end
+    end
+    return resultado, total
+end
+
+Catalogo.CANTIDAD_MAXIMA = 20
+
+-- Ajusta la cantidad pedida al rango 1..CANTIDAD_MAXIMA.
+function Catalogo.cantidadValida(cantidad)
+    cantidad = math.floor(tonumber(cantidad) or 1)
+    if cantidad < 1 then
+        return 1
+    end
+    if cantidad > Catalogo.CANTIDAD_MAXIMA then
+        return Catalogo.CANTIDAD_MAXIMA
+    end
+    return cantidad
+end
+
+return Catalogo

@@ -1,0 +1,194 @@
+-- Pruebas del catálogo, sin el juego: luajit tests/test_catalogo.lua
+-- (desde la raíz del repositorio).
+
+local Catalogo = dofile("Mods/BG3ModsItems/ScriptExtender/Lua/Shared/Catalogo.lua")
+
+local fallos, pasadas = 0, 0
+
+local function prueba(nombre, fn)
+    local ok, err = pcall(fn)
+    if ok then
+        pasadas = pasadas + 1
+    else
+        fallos = fallos + 1
+        print("FALLA: " .. nombre .. "\n  " .. tostring(err))
+    end
+end
+
+local function igual(obtenido, esperado, que)
+    if obtenido ~= esperado then
+        error(string.format("%s: se esperaba %s y salió %s", que or "valor", tostring(esperado), tostring(obtenido)), 2)
+    end
+end
+
+-- Fuente falsa con los casos que importan.
+local STATS = {
+    Weapon = { "_BaseWeapon", "WPN_Longsword", "WPN_Longsword_1", "WPN_Dagger_Legend", "WPN_SinPlantilla", "WPN_SinNombre" },
+    Armor = { "ARM_Plate", "ARM_Shield", "ARM_Helmet", "ARM_Ring", "ARM_Camp_Body", "ARM_Underwear", "ARM_Duplicada" },
+}
+local DATOS = {
+    _BaseWeapon = { RootTemplate = "t-base" },
+    WPN_Longsword = { Slot = "Melee Main Weapon", Rarity = "Common", RootTemplate = "t-espada" },
+    WPN_Longsword_1 = { Slot = "Melee Main Weapon", Rarity = "Uncommon", RootTemplate = "t-espada-1" },
+    WPN_Dagger_Legend = { Slot = "Melee Main Weapon", Rarity = "Legendary", RootTemplate = "t-daga" },
+    WPN_SinPlantilla = { Slot = "Melee Main Weapon", Rarity = "Common", RootTemplate = "" },
+    WPN_SinNombre = { Slot = "Melee Main Weapon", Rarity = "Common", RootTemplate = "t-sin-nombre" },
+    ARM_Plate = { Slot = "Breast", Rarity = "Rare", RootTemplate = "t-placas" },
+    ARM_Shield = { Slot = "Melee Offhand Weapon", Rarity = "Common", RootTemplate = "t-escudo" },
+    ARM_Helmet = { Slot = "Helmet", Rarity = "VeryRare", RootTemplate = "t-casco" },
+    ARM_Ring = { Slot = "Ring", Rarity = "Cosa rara del juego", RootTemplate = "t-anillo" },
+    ARM_Camp_Body = { Slot = "VanityBody", Rarity = "Common", RootTemplate = "t-ropa" },
+    ARM_Underwear = { Slot = "Underwear", Rarity = "Common", RootTemplate = "t-interior" },
+    ARM_Duplicada = { Slot = "Breast", Rarity = "Common", RootTemplate = "t-placas" },
+}
+local NOMBRES = {
+    ["t-base"] = "Base",
+    ["t-espada"] = "Espada larga",
+    ["t-espada-1"] = "Espada larga +1",
+    ["t-daga"] = "Daga de Bhaal",
+    ["t-sin-nombre"] = "",
+    ["t-placas"] = "Armadura de placas",
+    ["t-escudo"] = "Escudo",
+    ["t-casco"] = "Casco del Ánfora",
+    ["t-anillo"] = "Anillo",
+    ["t-ropa"] = "Ropa de campamento",
+    ["t-interior"] = "Ropa interior",
+}
+local fuente = {
+    listar = function(tipo) return STATS[tipo] end,
+    stat = function(n) return DATOS[n] end,
+    nombre = function(t) return NOMBRES[t] end,
+}
+
+local function porPlantilla(entradas)
+    local mapa = {}
+    for _, e in ipairs(entradas) do mapa[e.plantilla] = e end
+    return mapa
+end
+
+local entradas = Catalogo.construir(fuente)
+local mapa = porPlantilla(entradas)
+
+prueba("solo entran objetos reales con nombre", function()
+    igual(#entradas, 7, "número de entradas")
+    igual(mapa["t-base"], nil, "base abstracta")
+    igual(mapa["t-sin-nombre"], nil, "sin nombre")
+    igual(mapa["t-ropa"], nil, "ropa de campamento")
+    igual(mapa["t-interior"], nil, "ropa interior")
+end)
+
+prueba("una plantilla repetida aparece una sola vez", function()
+    local n = 0
+    for _, e in ipairs(entradas) do
+        if e.plantilla == "t-placas" then n = n + 1 end
+    end
+    igual(n, 1, "veces t-placas")
+    igual(mapa["t-placas"].stat, "ARM_Plate", "gana la primera stat")
+end)
+
+prueba("clasifica en armas, armaduras y equipo", function()
+    igual(mapa["t-espada"].categoria, "Armas")
+    igual(mapa["t-placas"].categoria, "Armaduras")
+    igual(mapa["t-escudo"].categoria, "Armaduras")
+    igual(mapa["t-casco"].categoria, "Equipo")
+    igual(mapa["t-anillo"].categoria, "Equipo")
+end)
+
+prueba("categoria: ranura vacía o desconocida cuenta como equipo", function()
+    igual(Catalogo.categoria("Armor", nil), "Equipo")
+    igual(Catalogo.categoria("Armor", ""), "Equipo")
+    igual(Catalogo.categoria("Armor", "Amulet"), "Equipo")
+    igual(Catalogo.categoria("Weapon", "VanityBody"), "Armas", "un arma nunca se excluye")
+    igual(Catalogo.categoria("Armor", "VanityBoots"), nil)
+end)
+
+prueba("traduce la rareza y usa Común si no la conoce", function()
+    igual(mapa["t-daga"].rareza, "Legendaria")
+    igual(mapa["t-casco"].rareza, "Muy rara")
+    igual(mapa["t-espada-1"].rareza, "Poco común")
+    igual(mapa["t-placas"].rareza, "Rara")
+    igual(mapa["t-anillo"].rareza, "Común")
+end)
+
+prueba("ordena por nombre", function()
+    for i = 2, #entradas do
+        if entradas[i - 1].clave > entradas[i].clave then
+            error("desordenado en " .. i)
+        end
+    end
+    igual(entradas[1].nombre, "Anillo")
+end)
+
+prueba("normalizar quita tildes y mayúsculas", function()
+    igual(Catalogo.normalizar("Casco del ÁNFORA Ñandú"), "casco del anfora nandu")
+    igual(Catalogo.normalizar(nil), "")
+end)
+
+prueba("buscar exige todas las palabras, sin importar tildes", function()
+    local r, total = Catalogo.buscar(entradas, "larga espada", "Todo", "Todas")
+    igual(total, 2)
+    r, total = Catalogo.buscar(entradas, "anfora", nil, nil)
+    igual(total, 1)
+    igual(r[1].plantilla, "t-casco")
+    r, total = Catalogo.buscar(entradas, "espada martillo", "Todo", "Todas")
+    igual(total, 0)
+end)
+
+prueba("buscar con texto vacío devuelve todo", function()
+    local _, total = Catalogo.buscar(entradas, "", "Todo", "Todas")
+    igual(total, #entradas)
+    _, total = Catalogo.buscar(entradas, "   ", nil, nil)
+    igual(total, #entradas)
+end)
+
+prueba("buscar filtra por categoría y rareza", function()
+    local _, total = Catalogo.buscar(entradas, "", "Armas", "Todas")
+    igual(total, 3, "armas")
+    _, total = Catalogo.buscar(entradas, "", "Armaduras", "Todas")
+    igual(total, 2, "armaduras")
+    _, total = Catalogo.buscar(entradas, "", "Equipo", "Todas")
+    igual(total, 2, "equipo")
+    local r
+    r, total = Catalogo.buscar(entradas, "", "Armas", "Legendaria")
+    igual(total, 1, "armas legendarias")
+    igual(r[1].plantilla, "t-daga")
+end)
+
+prueba("buscar respeta el límite pero cuenta el total", function()
+    local r, total = Catalogo.buscar(entradas, "", "Todo", "Todas", 3)
+    igual(#r, 3, "filas")
+    igual(total, #entradas, "total")
+    r, total = Catalogo.buscar(entradas, "", "Todo", "Todas", 0)
+    igual(#r, 0, "límite cero")
+    igual(total, #entradas, "total con límite cero")
+end)
+
+prueba("cantidadValida acota entre 1 y el máximo", function()
+    igual(Catalogo.cantidadValida(5), 5)
+    igual(Catalogo.cantidadValida(1), 1)
+    igual(Catalogo.cantidadValida(0), 1)
+    igual(Catalogo.cantidadValida(-3), 1)
+    igual(Catalogo.cantidadValida(2.9), 2)
+    igual(Catalogo.cantidadValida("7"), 7)
+    igual(Catalogo.cantidadValida(nil), 1)
+    igual(Catalogo.cantidadValida("abc"), 1)
+    igual(Catalogo.cantidadValida(Catalogo.CANTIDAD_MAXIMA), Catalogo.CANTIDAD_MAXIMA)
+    igual(Catalogo.cantidadValida(Catalogo.CANTIDAD_MAXIMA + 1), Catalogo.CANTIDAD_MAXIMA)
+end)
+
+prueba("construir aguanta una fuente vacía", function()
+    local vacia = { listar = function() return nil end, stat = function() return nil end, nombre = function() return nil end }
+    igual(#Catalogo.construir(vacia), 0)
+end)
+
+prueba("listas visibles", function()
+    igual(Catalogo.CATEGORIAS[1], "Todo")
+    igual(#Catalogo.CATEGORIAS, 4)
+    igual(Catalogo.RAREZAS[1], "Todas")
+    igual(#Catalogo.RAREZAS, 6)
+end)
+
+print(string.format("%d pruebas pasadas, %d fallidas", pasadas, fallos))
+if fallos > 0 then
+    os.exit(1)
+end
