@@ -6,12 +6,21 @@
 -- (Client/Fuente.lua).
 --
 -- fuente.listar(tipo)        -> lista de nombres de stats del tipo "Weapon" o "Armor"
--- fuente.stat(nombre)        -> { Slot = ..., Rarity = ..., RootTemplate = ... } o nil
+-- fuente.stat(nombre)        -> { Slot = ..., ArmorType = ..., Rarity = ..., RootTemplate = ... } o nil
 -- fuente.nombre(templateId)  -> nombre visible del objeto en el idioma del juego, o nil
 
 local Catalogo = {}
 
-Catalogo.CATEGORIAS = { "Todo", "Armas", "Armaduras", "Equipo" }
+-- El filtro «Tipo». Cada pieza va con las de su ranura: los del cuello son
+-- amuletos, los de los dedos anillos, y así.
+Catalogo.CATEGORIAS = {
+    "Todo",
+    "Armas cuerpo a cuerpo", "Armas a distancia",
+    "Armaduras", "Ropa y atuendos", "Escudos",
+    "Cascos", "Capas", "Guantes", "Botas",
+    "Amuletos", "Anillos", "Instrumentos",
+    "Otros",
+}
 
 Catalogo.RAREZAS = { "Todas", "Común", "Poco común", "Rara", "Muy rara", "Legendaria" }
 
@@ -30,22 +39,43 @@ local RANURAS_FUERA = {
     VanityBoots = true,
 }
 
--- Una ranura de armadura que no sea el torso ni un escudo cuenta como «Equipo»
--- (casco, capa, guantes, botas, amuleto, anillo, instrumento).
-local function categoria(tipo, ranura)
+-- A qué tipo del filtro pertenece cada ranura de las stats «Armor».
+local POR_RANURA = {
+    Helmet = "Cascos",
+    Cloak = "Capas",
+    Gloves = "Guantes",
+    Boots = "Botas",
+    Amulet = "Amuletos",
+    Ring = "Anillos",
+    MusicalInstrument = "Instrumentos",
+}
+
+-- En el torso, lo que no tiene tipo de armadura es ropa: túnicas y trajes.
+local SIN_ARMADURA = { None = true, Cloth = true }
+
+-- El tipo del filtro de un objeto; nil si queda fuera del catálogo.
+-- Una ranura que no se conoce va a «Otros», para que el objeto no desaparezca.
+local function categoria(tipo, ranura, tipoArmadura)
+    ranura = ranura or ""
     if tipo == "Weapon" then
-        return "Armas"
-    end
-    if ranura == nil or ranura == "" then
-        return "Equipo"
+        if string.find(ranura, "Ranged", 1, true) then
+            return "Armas a distancia"
+        end
+        return "Armas cuerpo a cuerpo"
     end
     if RANURAS_FUERA[ranura] then
         return nil
     end
-    if ranura == "Breast" or string.find(ranura, "Offhand", 1, true) then
+    if ranura == "Breast" then
+        if tipoArmadura == nil or SIN_ARMADURA[tipoArmadura] then
+            return "Ropa y atuendos"
+        end
         return "Armaduras"
     end
-    return "Equipo"
+    if string.find(ranura, "Offhand", 1, true) then
+        return "Escudos"
+    end
+    return POR_RANURA[ranura] or "Otros"
 end
 Catalogo.categoria = categoria
 
@@ -83,7 +113,7 @@ function Catalogo.construir(fuente)
                 local stat = fuente.stat(nombreStat)
                 local plantilla = stat and stat.RootTemplate
                 if plantilla and plantilla ~= "" and not vistas[plantilla] then
-                    local cat = categoria(tipo, stat.Slot)
+                    local cat = categoria(tipo, stat.Slot, stat.ArmorType)
                     local nombre = cat and fuente.nombre(plantilla)
                     if nombre and nombre ~= "" then
                         vistas[plantilla] = true
@@ -111,6 +141,22 @@ function Catalogo.construir(fuente)
         return a.plantilla < b.plantilla
     end)
     return entradas
+end
+
+-- Los tipos del filtro que tienen algún objeto, en su orden, con «Todo» delante.
+-- Así el desplegable no ofrece tipos vacíos.
+function Catalogo.categoriasCon(entradas)
+    local hay = {}
+    for _, entrada in ipairs(entradas) do
+        hay[entrada.categoria] = true
+    end
+    local lista = { "Todo" }
+    for i = 2, #Catalogo.CATEGORIAS do
+        if hay[Catalogo.CATEGORIAS[i]] then
+            lista[#lista + 1] = Catalogo.CATEGORIAS[i]
+        end
+    end
+    return lista
 end
 
 -- Filtra por texto (todas las palabras deben aparecer), categoría y rareza.

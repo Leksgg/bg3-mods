@@ -14,12 +14,10 @@ La documentación del proyecto (estado, decisiones, pendientes) está en el vaul
 ## Uso
 
 - **Abrir o cerrar la ventana:** Ctrl + Shift + la letra «o». También vale Ctrl + Shift + el número cero, porque la letra y el número se confunden al leerlos. Otra forma: el comando `!objetos` en la consola de Script Extender.
-- **Filtros:** busca por nombre o por ID interno (`WPN_Longsword_1`), sin importar tildes ni mayúsculas, y filtra por tipo (Armas, Armaduras, Equipo) y por rareza.
+- **Filtros:** busca por nombre o por ID interno (`WPN_Longsword_1`), sin importar tildes ni mayúsculas, y filtra por tipo de pieza y por rareza.
 - **Cómo reconocer cada objeto:** cada fila lleva el icono del inventario. Al pasar el ratón por el icono o el nombre sale una ficha con lo que hace el objeto al equiparlo (daño o clase de armadura, efectos, pasivas y conjuros), la leyenda del juego, el ID interno y la plantilla. Un efecto que el mod no sabe traducir sale tal cual lo guarda el juego, detrás de «Efecto:».
 - **Pedir un objeto:** elige la cantidad (de 1 a 20) y pulsa «Dar» en la fila del objeto.
-- **Qué se cuenta como cada tipo:**
-  - Armaduras: las del torso y los escudos.
-  - Equipo: casco, capa, guantes, botas, amuleto, anillo e instrumento.
+- **Tipos del filtro:** armas cuerpo a cuerpo, armas a distancia, armaduras, ropa y atuendos (piezas de torso sin tipo de armadura), escudos, cascos, capas, guantes, botas, amuletos, anillos e instrumentos. El desplegable solo ofrece los tipos que tienen algún objeto.
 
 ## Estructura
 

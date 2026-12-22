@@ -18,7 +18,12 @@ function Fuente.stat(nombre)
         if s == nil then
             return nil
         end
-        return { Slot = s.Slot, Rarity = s.Rarity, RootTemplate = s.RootTemplate }
+        local datos = { Slot = s.Slot, Rarity = s.Rarity, RootTemplate = s.RootTemplate }
+        -- Solo las armaduras tienen tipo de armadura; pedirlo a un arma llena el registro de avisos.
+        if s.ModifierList == "Armor" then
+            datos.ArmorType = tostring(s.ArmorType)
+        end
+        return datos
     end)
     if ok then
         return datos

@@ -16,6 +16,7 @@ local ANCHO_FICHA = 380
 
 local ui = nil
 local entradas = nil
+local tipos = nil -- los tipos del filtro que tienen algún objeto
 
 local function personajeControlado()
     local ok, uuid = pcall(function()
@@ -90,7 +91,7 @@ end
 
 local function refrescar()
     local texto = ui.busqueda.Text
-    local cat = Catalogo.CATEGORIAS[ui.categoria.SelectedIndex + 1]
+    local cat = tipos[ui.categoria.SelectedIndex + 1]
     local rareza = Catalogo.RAREZAS[ui.rareza.SelectedIndex + 1]
     local resultado, total = Catalogo.buscar(entradas, texto, cat, rareza, LIMITE_FILAS)
 
@@ -137,7 +138,7 @@ local function crear()
     ui.busqueda = ventana:AddInputText("Buscar", "")
     ui.busqueda.Hint = "Nombre o ID del objeto"
     ui.categoria = ventana:AddCombo("Tipo")
-    ui.categoria.Options = Catalogo.CATEGORIAS
+    ui.categoria.Options = tipos
     ui.categoria.SelectedIndex = 0
     ui.rareza = ventana:AddCombo("Rareza")
     ui.rareza.Options = Catalogo.RAREZAS
@@ -155,6 +156,7 @@ end
 local function alternar()
     if entradas == nil then
         entradas = Catalogo.construir(Fuente)
+        tipos = Catalogo.categoriasCon(entradas)
         Ext.Log.Print(string.format("BG3ModsItems: catálogo con %d objetos", #entradas))
     end
     if ui == nil then

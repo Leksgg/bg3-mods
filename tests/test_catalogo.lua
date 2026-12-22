@@ -30,10 +30,10 @@ local DATOS = {
     _BaseWeapon = { RootTemplate = "t-base" },
     WPN_Longsword = { Slot = "Melee Main Weapon", Rarity = "Common", RootTemplate = "t-espada" },
     WPN_Longsword_1 = { Slot = "Melee Main Weapon", Rarity = "Uncommon", RootTemplate = "t-espada-1" },
-    WPN_Dagger_Legend = { Slot = "Melee Main Weapon", Rarity = "Legendary", RootTemplate = "t-daga" },
+    WPN_Dagger_Legend = { Slot = "Ranged Main Weapon", Rarity = "Legendary", RootTemplate = "t-daga" },
     WPN_SinPlantilla = { Slot = "Melee Main Weapon", Rarity = "Common", RootTemplate = "" },
     WPN_SinNombre = { Slot = "Melee Main Weapon", Rarity = "Common", RootTemplate = "t-sin-nombre" },
-    ARM_Plate = { Slot = "Breast", Rarity = "Rare", RootTemplate = "t-placas" },
+    ARM_Plate = { Slot = "Breast", ArmorType = "Plate", Rarity = "Rare", RootTemplate = "t-placas" },
     ARM_Shield = { Slot = "Melee Offhand Weapon", Rarity = "Common", RootTemplate = "t-escudo" },
     ARM_Helmet = { Slot = "Helmet", Rarity = "VeryRare", RootTemplate = "t-casco" },
     ARM_Ring = { Slot = "Ring", Rarity = "Cosa rara del juego", RootTemplate = "t-anillo" },
@@ -87,19 +87,44 @@ prueba("una plantilla repetida aparece una sola vez", function()
 end)
 
 prueba("clasifica en armas, armaduras y equipo", function()
-    igual(mapa["t-espada"].categoria, "Armas")
+    igual(mapa["t-espada"].categoria, "Armas cuerpo a cuerpo")
+    igual(mapa["t-daga"].categoria, "Armas a distancia")
     igual(mapa["t-placas"].categoria, "Armaduras")
-    igual(mapa["t-escudo"].categoria, "Armaduras")
-    igual(mapa["t-casco"].categoria, "Equipo")
-    igual(mapa["t-anillo"].categoria, "Equipo")
+    igual(mapa["t-escudo"].categoria, "Escudos")
+    igual(mapa["t-casco"].categoria, "Cascos")
+    igual(mapa["t-anillo"].categoria, "Anillos")
 end)
 
-prueba("categoria: ranura vacía o desconocida cuenta como equipo", function()
-    igual(Catalogo.categoria("Armor", nil), "Equipo")
-    igual(Catalogo.categoria("Armor", ""), "Equipo")
-    igual(Catalogo.categoria("Armor", "Amulet"), "Equipo")
-    igual(Catalogo.categoria("Weapon", "VanityBody"), "Armas", "un arma nunca se excluye")
+prueba("categoria: cada ranura va a su tipo", function()
+    igual(Catalogo.categoria("Armor", "Amulet"), "Amuletos")
+    igual(Catalogo.categoria("Armor", "Ring"), "Anillos")
+    igual(Catalogo.categoria("Armor", "Cloak"), "Capas")
+    igual(Catalogo.categoria("Armor", "Boots"), "Botas")
+    igual(Catalogo.categoria("Armor", "Gloves"), "Guantes")
+    igual(Catalogo.categoria("Armor", "Helmet"), "Cascos")
+    igual(Catalogo.categoria("Armor", "MusicalInstrument"), "Instrumentos")
+    igual(Catalogo.categoria("Armor", "Melee Offhand Weapon"), "Escudos")
+    igual(Catalogo.categoria("Weapon", "Melee Main Weapon"), "Armas cuerpo a cuerpo")
+    igual(Catalogo.categoria("Weapon", "Ranged Main Weapon"), "Armas a distancia")
+end)
+
+prueba("categoria: en el torso, armadura o ropa", function()
+    igual(Catalogo.categoria("Armor", "Breast", "Plate"), "Armaduras")
+    igual(Catalogo.categoria("Armor", "Breast", "Leather"), "Armaduras")
+    igual(Catalogo.categoria("Armor", "Breast", "None"), "Ropa y atuendos")
+    igual(Catalogo.categoria("Armor", "Breast", "Cloth"), "Ropa y atuendos")
+    igual(Catalogo.categoria("Armor", "Breast", nil), "Ropa y atuendos")
+end)
+
+prueba("categoria: lo desconocido va a Otros y lo de campamento queda fuera", function()
+    igual(Catalogo.categoria("Armor", nil), "Otros")
+    igual(Catalogo.categoria("Armor", ""), "Otros")
+    igual(Catalogo.categoria("Armor", "RanuraNueva"), "Otros")
+    igual(Catalogo.categoria("Weapon", nil), "Armas cuerpo a cuerpo")
+    igual(Catalogo.categoria("Weapon", "VanityBody"), "Armas cuerpo a cuerpo", "un arma nunca se excluye")
     igual(Catalogo.categoria("Armor", "VanityBoots"), nil)
+    igual(Catalogo.categoria("Armor", "VanityBody"), nil)
+    igual(Catalogo.categoria("Armor", "Underwear"), nil)
 end)
 
 prueba("traduce la rareza y usa Común si no la conoce", function()
@@ -142,15 +167,19 @@ prueba("buscar con texto vacío devuelve todo", function()
 end)
 
 prueba("buscar filtra por categoría y rareza", function()
-    local _, total = Catalogo.buscar(entradas, "", "Armas", "Todas")
-    igual(total, 3, "armas")
+    local _, total = Catalogo.buscar(entradas, "", "Armas cuerpo a cuerpo", "Todas")
+    igual(total, 2, "armas cuerpo a cuerpo")
     _, total = Catalogo.buscar(entradas, "", "Armaduras", "Todas")
-    igual(total, 2, "armaduras")
-    _, total = Catalogo.buscar(entradas, "", "Equipo", "Todas")
-    igual(total, 2, "equipo")
+    igual(total, 1, "armaduras")
+    _, total = Catalogo.buscar(entradas, "", "Escudos", "Todas")
+    igual(total, 1, "escudos")
+    _, total = Catalogo.buscar(entradas, "", "Anillos", "Todas")
+    igual(total, 1, "anillos")
+    _, total = Catalogo.buscar(entradas, "", "Capas", "Todas")
+    igual(total, 0, "capas")
     local r
-    r, total = Catalogo.buscar(entradas, "", "Armas", "Legendaria")
-    igual(total, 1, "armas legendarias")
+    r, total = Catalogo.buscar(entradas, "", "Armas a distancia", "Legendaria")
+    igual(total, 1, "armas a distancia legendarias")
     igual(r[1].plantilla, "t-daga")
 end)
 
@@ -211,9 +240,16 @@ prueba("limpiarDescripcion devuelve nil si no queda texto", function()
     igual(Catalogo.limpiarDescripcion("<br>"), nil)
 end)
 
+prueba("categoriasCon solo ofrece los tipos que tienen objetos", function()
+    local tipos = Catalogo.categoriasCon(entradas)
+    igual(table.concat(tipos, "|"), "Todo|Armas cuerpo a cuerpo|Armas a distancia|Armaduras|Escudos|Cascos|Anillos")
+    igual(table.concat(Catalogo.categoriasCon({}), "|"), "Todo")
+end)
+
 prueba("listas visibles", function()
     igual(Catalogo.CATEGORIAS[1], "Todo")
-    igual(#Catalogo.CATEGORIAS, 4)
+    igual(#Catalogo.CATEGORIAS, 14)
+    igual(Catalogo.CATEGORIAS[14], "Otros")
     igual(Catalogo.RAREZAS[1], "Todas")
     igual(#Catalogo.RAREZAS, 6)
 end)
