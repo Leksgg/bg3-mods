@@ -37,6 +37,7 @@ Mods/BG3ModsItems/
     Shared/Canal.lua               canal de red entre cliente y servidor
 tests/test_catalogo.lua            pruebas de Catalogo.lua sin el juego
 tools/instalar-local.sh            copia el mod suelto a la carpeta de bg3le
+tools/bg3le-obs/                   arreglo para usar bg3le con obs-gamecapture
 ```
 
 La entrega no se fía del cliente: el servidor solo acepta plantillas que estén en su propia lista de armas, armaduras y equipo, y solo entrega a un personaje del grupo. Si el personaje no es del grupo, el objeto va al anfitrión.
@@ -50,6 +51,17 @@ tools/instalar-local.sh --quitar   # lo quita
 ```
 
 bg3le carga los mods sueltos de `~/.local/share/bg3le/mods/Mods/` sin que haga falta añadirlos al orden de carga. El registro de cada partida está en `~/.local/share/bg3le/logs/`.
+
+## Si lanzas el juego con obs-gamecapture
+
+Con bg3le 0.4.8, si el juego se lanza con `obs-gamecapture` y el Steam Overlay está activo, se queda colgado al arrancar: Steam dice «en ejecución» y no aparece ninguna ventana.
+
+- **Causa:** bg3le pregunta a glibc por «el siguiente `dlsym` después de mí». La librería de captura de OBS reemplaza esa pregunta y la hace desde dentro de sí misma, así que glibc contesta «el siguiente después de OBS», que es el propio bg3le. bg3le acaba saltando a sí mismo sin fin.
+- **Arreglo:** `tools/bg3le-obs/instalar.sh` compila una librería pequeña (`bg3le-dlfix.c`) y añade once líneas al lanzador de bg3le para cargarla antes que la de OBS. La librería pasa a glibc, sin intermediarios, las búsquedas que vienen de bg3le; todo lo demás sigue su camino de siempre.
+- **Qué no toca:** las opciones de lanzamiento de Steam, el Steam Overlay y OBS. Si `obs-gamecapture` no está, la librería ni se carga.
+- **Cuándo ejecutarlo:** después de instalar bg3le, y otra vez tras cada actualización de bg3le, porque su instalador reescribe el lanzador. Necesita `gcc`.
+- **Quitar:** `tools/bg3le-obs/instalar.sh --quitar` deja el lanzador como venía.
+- **Probado:** con un programa de prueba, fuera y dentro del contenedor de Steam y con la misma cadena de lanzamiento. Sin el arreglo se cuelga; con él da los mismos resultados que el Steam Overlay y bg3le solos. Con el juego real todavía no está probado.
 
 ## Pendiente
 
