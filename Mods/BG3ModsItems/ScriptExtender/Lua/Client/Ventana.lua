@@ -9,6 +9,10 @@ local Canal = Ext.Require("Shared/Canal.lua")
 -- Más filas hacen lenta la ventana; con 150 basta para elegir afinando la búsqueda.
 local LIMITE_FILAS = 150
 
+-- Tamaño del icono en la lista y ancho de la ficha antes de partir líneas, en píxeles.
+local TAMANO_ICONO = { 40, 40 }
+local ANCHO_FICHA = 380
+
 local ui = nil
 local entradas = nil
 
@@ -49,6 +53,26 @@ local function pedir(entrada)
     end)
 end
 
+-- Ficha al pasar el ratón: nombre, tipo y rareza, descripción del juego,
+-- ID interno y plantilla. Se rellena al crear la fila, solo para las visibles.
+local function ficha(elemento, entrada)
+    local ok, err = pcall(function()
+        local tooltip = elemento:Tooltip()
+        tooltip:AddText(entrada.nombre)
+        tooltip:AddText(entrada.categoria .. " - " .. entrada.rareza)
+        tooltip:AddSeparator()
+        local descripcion = Catalogo.limpiarDescripcion(Fuente.descripcion(entrada.plantilla))
+        local texto = tooltip:AddText(descripcion or "Sin descripción en el juego.")
+        texto.TextWrapPos = ANCHO_FICHA
+        tooltip:AddSeparator()
+        tooltip:AddText("ID: " .. entrada.stat)
+        tooltip:AddText("Plantilla: " .. entrada.plantilla)
+    end)
+    if not ok then
+        Ext.Log.PrintWarning("BG3ModsItems: no se pudo crear la ficha: " .. tostring(err))
+    end
+end
+
 local function refrescar()
     local texto = ui.busqueda.Text
     local cat = Catalogo.CATEGORIAS[ui.categoria.SelectedIndex + 1]
@@ -66,11 +90,20 @@ local function refrescar()
         ui.lista:AddText(string.format("%d coincidencias.", total))
     end
 
-    local tabla = ui.lista:AddTable("Resultados", 4)
+    local tabla = ui.lista:AddTable("Resultados", 5)
     tabla.RowBg = true
     for _, entrada in ipairs(resultado) do
         local fila = tabla:AddRow()
-        fila:AddCell():AddText(entrada.nombre)
+        local celdaIcono = fila:AddCell()
+        local icono = Fuente.icono(entrada.plantilla)
+        if icono then
+            -- Un icono que el juego no encuentra no debe dejar la lista a medias.
+            local ok, imagen = pcall(celdaIcono.AddIcon, celdaIcono, icono, TAMANO_ICONO)
+            if ok and imagen then
+                ficha(imagen, entrada)
+            end
+        end
+        ficha(fila:AddCell():AddText(entrada.nombre), entrada)
         fila:AddCell():AddText(entrada.categoria)
         fila:AddCell():AddText(entrada.rareza)
         local boton = fila:AddCell():AddButton("Dar##" .. entrada.plantilla)
@@ -83,11 +116,11 @@ end
 local function crear()
     local ventana = Ext.IMGUI.NewWindow("Objetos a pedido")
     ventana.Closeable = true
-    ventana:SetSize({ 640, 560 }, "FirstUseEver")
+    ventana:SetSize({ 720, 600 }, "FirstUseEver")
 
     ui = { ventana = ventana }
     ui.busqueda = ventana:AddInputText("Buscar", "")
-    ui.busqueda.Hint = "Nombre del objeto"
+    ui.busqueda.Hint = "Nombre o ID del objeto"
     ui.categoria = ventana:AddCombo("Tipo")
     ui.categoria.Options = Catalogo.CATEGORIAS
     ui.categoria.SelectedIndex = 0

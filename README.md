@@ -14,7 +14,8 @@ La documentación del proyecto (estado, decisiones, pendientes) está en el vaul
 ## Uso
 
 - **Abrir o cerrar la ventana:** `Ctrl+Shift+O`, o el comando `!objetos` en la consola de Script Extender.
-- **Filtros:** busca por nombre (sin importar tildes ni mayúsculas), por tipo (Armas, Armaduras, Equipo) y por rareza.
+- **Filtros:** busca por nombre o por ID interno (`WPN_Longsword_1`), sin importar tildes ni mayúsculas, y filtra por tipo (Armas, Armaduras, Equipo) y por rareza.
+- **Cómo reconocer cada objeto:** cada fila lleva el icono del inventario. Al pasar el ratón por el icono o el nombre sale una ficha con la descripción del juego, el ID interno y la plantilla. Las estadísticas de daño o armadura no salen, porque esa ficha la dibuja el propio juego.
 - **Pedir un objeto:** elige la cantidad (de 1 a 20) y pulsa «Dar» en la fila del objeto.
 - **Qué se cuenta como cada tipo:**
   - Armaduras: las del torso y los escudos.
@@ -31,8 +32,8 @@ Mods/BG3ModsItems/
     BootstrapServer.lua            carga la entrega
     Client/Ventana.lua             ventana IMGUI, atajo y comando de consola
     Server/Entrega.lua             valida el pedido y llama a TemplateAddTo
-    Shared/Catalogo.lua            lógica pura: clasificar, buscar, acotar cantidad
-    Shared/Fuente.lua              lee stats, plantillas y textos del juego
+    Shared/Catalogo.lua            lógica pura: clasificar, buscar, limpiar descripciones, acotar cantidad
+    Shared/Fuente.lua              lee del juego stats, plantillas, textos e iconos
     Shared/Canal.lua               canal de red entre cliente y servidor
 tests/test_catalogo.lua            pruebas de Catalogo.lua sin el juego
 tools/instalar-local.sh            copia el mod suelto a la carpeta de bg3le

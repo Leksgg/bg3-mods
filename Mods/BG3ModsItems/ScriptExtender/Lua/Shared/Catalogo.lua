@@ -94,6 +94,8 @@ function Catalogo.construir(fuente)
                             categoria = cat,
                             rareza = RAREZA_VISIBLE[stat.Rarity] or "Común",
                             clave = normalizar(nombre),
+                            -- Se busca por nombre y por ID interno (WPN_Longsword_1).
+                            busqueda = normalizar(nombre) .. " " .. string.lower(nombreStat),
                         }
                     end
                 end
@@ -120,7 +122,7 @@ function Catalogo.buscar(entradas, texto, cat, rareza, limite)
             and (rareza == nil or rareza == "Todas" or entrada.rareza == rareza)
         if coincide then
             for _, palabra in ipairs(buscadas) do
-                if not string.find(entrada.clave, palabra, 1, true) then
+                if not string.find(entrada.busqueda, palabra, 1, true) then
                     coincide = false
                     break
                 end
@@ -134,6 +136,25 @@ function Catalogo.buscar(entradas, texto, cat, rareza, limite)
         end
     end
     return resultado, total
+end
+
+-- Las descripciones del juego traen marcas para su propia ficha
+-- (<LSTag Tooltip="...">texto</LSTag>, <br>, <i>). Se quitan para mostrar texto
+-- plano; <br> pasa a salto de línea. Sin texto, devuelve nil.
+function Catalogo.limpiarDescripcion(texto)
+    if texto == nil then
+        return nil
+    end
+    texto = string.gsub(texto, "<[bB][rR]%s*/?>", "\n")
+    texto = string.gsub(texto, "<[^>]*>", "")
+    texto = string.gsub(texto, "[ \t]+", " ")
+    texto = string.gsub(texto, " *\n *", "\n")
+    texto = string.gsub(texto, "^%s+", "")
+    texto = string.gsub(texto, "%s+$", "")
+    if texto == "" then
+        return nil
+    end
+    return texto
 end
 
 Catalogo.CANTIDAD_MAXIMA = 20
