@@ -26,8 +26,8 @@ La documentación del proyecto (estado, decisiones, pendientes) está en el vaul
 
 - **Qué cubre:** pruebas de habilidad (también las de diálogo y las pasivas), pruebas de característica, tiradas de salvación y tiradas de ataque. Los ataques que aciertan son críticos. La iniciativa y el daño no cambian.
 - **A quién:** a todos los personajes del grupo, también a los que entren después. A quien sale del grupo se le quita.
-- **Activar y desactivar:** nace activo. En la consola del servidor de Script Extender, `!dado off` lo desactiva, `!dado on` lo activa y `!dado` dice cómo está. El estado se guarda con la partida.
-- **Antes de desinstalarlo:** desactívalo con `!dado off` y guarda. Los efectos se guardan con la partida, así que quitar el mod sin desactivarlo los deja puestos para siempre.
+- **Activar y desactivar:** nace activo. Ctrl + Shift + la letra «d» lo apaga o lo enciende para todo el grupo, y un aviso en pantalla dice cómo ha quedado. El estado se guarda con la partida. También vale, en la consola del servidor de Script Extender, `!dado off`, `!dado on` y `!dado`.
+- **Antes de desinstalarlo:** desactívalo y guarda. Los efectos se guardan con la partida, así que quitar el mod sin desactivarlo los deja puestos para siempre.
 
 ## Estructura
 
@@ -48,7 +48,10 @@ Mods/BG3DadoTrucado/
   meta.lsx, ScriptExtender/Config.json
   ScriptExtender/Lua/
     BootstrapServer.lua            carga el dado
-    Server/Trucar.lua              aplica los efectos al grupo y atiende el comando «dado»
+    BootstrapClient.lua            carga el interruptor
+    Client/Interruptor.lua         el atajo de teclado y el aviso en pantalla
+    Server/Trucar.lua              aplica los efectos al grupo y atiende el interruptor
+    Shared/Canal.lua               canal de red entre cliente y servidor
     Shared/Dado.lua                lógica pura: qué efectos, a quién y cuándo
 tests/test_catalogo.lua            pruebas de Catalogo.lua sin el juego
 tests/test_efectos.lua             pruebas de Efectos.lua sin el juego

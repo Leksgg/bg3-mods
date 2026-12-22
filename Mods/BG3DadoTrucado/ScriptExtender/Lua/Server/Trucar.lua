@@ -1,7 +1,9 @@
 -- Conecta el dado con el juego: aplica los efectos al grupo al cargar la
--- partida y a quien entre después, y los quita a quien salga.
+-- partida y a quien entre después, los quita a quien salga, y atiende el
+-- interruptor (el atajo de teclado del cliente y el comando «dado»).
 
 local Dado = Ext.Require("Shared/Dado.lua")
+local Canal = Ext.Require("Shared/Canal.lua")
 
 -- Con este nombre se marcan los efectos, para quitar solo los de este mod.
 local ORIGEN = "BG3DadoTrucado"
@@ -59,6 +61,14 @@ local function repasar()
     end
 end
 
+-- Enciende o apaga el dado para todo el grupo y lo deja guardado.
+local function cambiar(valor)
+    leerInterruptor()
+    PersistentVars.activo = valor and true or false
+    repasar()
+    return dado.activo
+end
+
 Ext.Osiris.RegisterListener("LevelGameplayStarted", 2, "after", function()
     repasar()
 end)
@@ -72,13 +82,20 @@ Ext.Osiris.RegisterListener("CharacterLeftParty", 1, "after", function(personaje
     protegido("quitar el dado a quien sale", dado.sale, personaje)
 end)
 
+-- El atajo de teclado: «alternar» lo cambia; cualquier otra cosa solo pregunta.
+Canal.Interruptor:SetRequestHandler(function(datos)
+    leerInterruptor()
+    if datos and datos.accion == "alternar" then
+        cambiar(not dado.activo)
+    end
+    return { activo = dado.activo }
+end)
+
 -- «!dado on», «!dado off» o «!dado» para ver el estado, en la consola del servidor.
 Ext.RegisterConsoleCommand("dado", function(_, valor)
     leerInterruptor()
     if valor == "on" or valor == "off" then
-        PersistentVars.activo = valor == "on"
-        dado.activo = PersistentVars.activo
-        protegido("cambiar el dado", dado.repasar)
+        cambiar(valor == "on")
     end
     Ext.Log.Print("BG3DadoTrucado: " .. (dado.activo and "activo" or "desactivado"))
 end)
