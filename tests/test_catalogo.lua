@@ -24,7 +24,7 @@ end
 -- Fuente falsa con los casos que importan.
 local STATS = {
     Weapon = { "_BaseWeapon", "WPN_Longsword", "WPN_Longsword_1", "WPN_Dagger_Legend", "WPN_SinPlantilla", "WPN_SinNombre" },
-    Armor = { "ARM_Plate", "ARM_Shield", "ARM_Helmet", "ARM_Ring", "ARM_Camp_Body", "ARM_Underwear", "ARM_Duplicada" },
+    Armor = { "ARM_Plate", "ARM_Shield", "ARM_Helmet", "ARM_Ring", "ARM_Camp_Body", "ARM_Underwear", "ARM_Plate_Repetida" },
 }
 local DATOS = {
     _BaseWeapon = { RootTemplate = "t-base" },
@@ -39,7 +39,7 @@ local DATOS = {
     ARM_Ring = { Slot = "Ring", Rarity = "Cosa rara del juego", RootTemplate = "t-anillo" },
     ARM_Camp_Body = { Slot = "VanityBody", Rarity = "Common", RootTemplate = "t-ropa" },
     ARM_Underwear = { Slot = "Underwear", Rarity = "Common", RootTemplate = "t-interior" },
-    ARM_Duplicada = { Slot = "Breast", Rarity = "Common", RootTemplate = "t-placas" },
+    ARM_Plate_Repetida = { Slot = "Breast", Rarity = "Common", RootTemplate = "t-placas" },
 }
 local NOMBRES = {
     ["t-base"] = "Base",
@@ -54,8 +54,19 @@ local NOMBRES = {
     ["t-ropa"] = "Ropa de campamento",
     ["t-interior"] = "Ropa interior",
 }
+-- Como en el juego: cada plantilla apunta a sus stats.
+local function objetosDe(statsPorTipo, datos)
+    local lista = {}
+    for tipo, nombres in pairs(statsPorTipo) do
+        for _, n in ipairs(nombres) do
+            lista[#lista + 1] = { plantilla = datos[n].RootTemplate, stat = n, tipo = tipo }
+        end
+    end
+    return lista
+end
+
 local fuente = {
-    listar = function(tipo) return STATS[tipo] end,
+    objetos = function() return objetosDe(STATS, DATOS) end,
     stat = function(n) return DATOS[n] end,
     nombre = function(t) return NOMBRES[t] end,
 }
@@ -83,7 +94,7 @@ prueba("una plantilla repetida aparece una sola vez", function()
         if e.plantilla == "t-placas" then n = n + 1 end
     end
     igual(n, 1, "veces t-placas")
-    igual(mapa["t-placas"].stat, "ARM_Plate", "gana la primera stat")
+    igual(mapa["t-placas"].stat, "ARM_Plate", "gana siempre la misma: la primera por orden alfabético")
 end)
 
 prueba("clasifica en armas, armaduras y equipo", function()
@@ -206,7 +217,7 @@ prueba("cantidadValida acota entre 1 y el máximo", function()
 end)
 
 prueba("construir aguanta una fuente vacía", function()
-    local vacia = { listar = function() return nil end, stat = function() return nil end, nombre = function() return nil end }
+    local vacia = { objetos = function() return nil end, stat = function() return nil end, nombre = function() return nil end }
     igual(#Catalogo.construir(vacia), 0)
 end)
 
@@ -238,6 +249,29 @@ prueba("limpiarDescripcion devuelve nil si no queda texto", function()
     igual(Catalogo.limpiarDescripcion(""), nil)
     igual(Catalogo.limpiarDescripcion("   "), nil)
     igual(Catalogo.limpiarDescripcion("<br>"), nil)
+end)
+
+prueba("objetos con nombre propio que comparten stats entran todos", function()
+    local f = {
+        objetos = function()
+            return {
+                { plantilla = "p-daga", stat = "WPN_Dagger", tipo = "Weapon" },
+                { plantilla = "p-daga-bhaal", stat = "WPN_Dagger", tipo = "Weapon" },
+                { plantilla = "p-daga-otro-aspecto", stat = "WPN_Dagger", tipo = "Weapon" },
+                { plantilla = "p-daga-mejor", stat = "WPN_Dagger_1", tipo = "Weapon" },
+            }
+        end,
+        stat = function() return { Slot = "Melee Main Weapon", Rarity = "Common" } end,
+        nombre = function(p)
+            return ({ ["p-daga"] = "Daga", ["p-daga-bhaal"] = "Daga bhaalista",
+                ["p-daga-otro-aspecto"] = "Daga", ["p-daga-mejor"] = "Daga" })[p]
+        end,
+    }
+    local e = Catalogo.construir(f)
+    igual(#e, 3, "la de otro aspecto no se repite")
+    igual(e[1].nombre .. "/" .. e[1].stat .. "/" .. e[1].plantilla, "Daga/WPN_Dagger/p-daga")
+    igual(e[2].nombre .. "/" .. e[2].stat, "Daga/WPN_Dagger_1", "mismo nombre, otras stats: entra")
+    igual(e[3].nombre, "Daga bhaalista")
 end)
 
 prueba("categoriasCon solo ofrece los tipos que tienen objetos", function()

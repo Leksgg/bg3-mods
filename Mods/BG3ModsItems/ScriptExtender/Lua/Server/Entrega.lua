@@ -12,7 +12,7 @@ local function plantillasPermitidas()
     if permitidas == nil then
         -- El servidor no necesita los nombres: cualquier texto vale para construir la lista.
         local fuenteSinNombres = {
-            listar = Fuente.listar,
+            objetos = Fuente.objetos,
             stat = Fuente.stat,
             nombre = function(plantilla)
                 return plantilla

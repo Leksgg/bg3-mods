@@ -12,6 +12,33 @@ function Fuente.listar(tipo)
     return {}
 end
 
+-- Todas las plantillas de objeto del juego cuyas stats son de arma o de armadura.
+function Fuente.objetos()
+    local tipoDe = {}
+    for _, tipo in ipairs({ "Weapon", "Armor" }) do
+        for _, nombre in ipairs(Fuente.listar(tipo)) do
+            tipoDe[nombre] = tipo
+        end
+    end
+    local lista = {}
+    local ok, plantillas = pcall(Ext.Template.GetAllRootTemplates)
+    if not ok or plantillas == nil then
+        return lista
+    end
+    for id, plantilla in pairs(plantillas) do
+        local leida, stat = pcall(function()
+            if plantilla.TemplateType == "item" then
+                return plantilla.Stats
+            end
+            return nil
+        end)
+        if leida and stat ~= nil and tipoDe[stat] then
+            lista[#lista + 1] = { plantilla = tostring(id), stat = tostring(stat), tipo = tipoDe[stat] }
+        end
+    end
+    return lista
+end
+
 function Fuente.stat(nombre)
     local ok, datos = pcall(function()
         local s = Ext.Stats.Get(nombre)

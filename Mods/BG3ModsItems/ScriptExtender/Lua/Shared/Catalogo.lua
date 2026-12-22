@@ -3,10 +3,10 @@
 -- Lógica pura, sin llamadas al juego: recibe una «fuente» con tres funciones
 -- y devuelve las entradas ya clasificadas. Así se prueba fuera del juego
 -- (tests/test_catalogo.lua) y en el juego se le pasa la fuente real
--- (Client/Fuente.lua).
+-- (Shared/Fuente.lua).
 --
--- fuente.listar(tipo)        -> lista de nombres de stats del tipo "Weapon" o "Armor"
--- fuente.stat(nombre)        -> { Slot = ..., ArmorType = ..., Rarity = ..., RootTemplate = ... } o nil
+-- fuente.objetos()           -> lista de { plantilla = id, stat = nombre, tipo = "Weapon" o "Armor" }
+-- fuente.stat(nombre)        -> { Slot = ..., ArmorType = ..., Rarity = ... } o nil
 -- fuente.nombre(templateId)  -> nombre visible del objeto en el idioma del juego, o nil
 
 local Catalogo = {}
@@ -102,34 +102,59 @@ local function palabras(texto)
     return lista
 end
 
--- Construye la lista de entradas, ordenada por nombre, sin duplicados por plantilla.
+-- Construye la lista de entradas, ordenada por nombre.
+--
+-- Se parte de las plantillas de objeto y no de las stats, porque varios objetos
+-- con nombre propio comparten las stats de uno básico (una daga con nombre usa
+-- las de «Daga») y desde las stats solo se llegaría a uno.
+--
+-- Dos plantillas con el mismo nombre y las mismas stats son el mismo objeto con
+-- otro aspecto: se deja una sola. Con el mismo nombre y stats distintas se dejan
+-- las dos, y el ID de la ficha las distingue.
 function Catalogo.construir(fuente)
+    local objetos = {}
+    for _, o in ipairs(fuente.objetos() or {}) do
+        objetos[#objetos + 1] = o
+    end
+    -- Orden fijo, para que de dos plantillas iguales quede siempre la misma.
+    table.sort(objetos, function(a, b)
+        if a.plantilla ~= b.plantilla then
+            return a.plantilla < b.plantilla
+        end
+        return a.stat < b.stat
+    end)
+
     local entradas = {}
-    local vistas = {}
-    for _, tipo in ipairs({ "Weapon", "Armor" }) do
-        for _, nombreStat in ipairs(fuente.listar(tipo) or {}) do
-            -- Las stats que empiezan por "_" son bases abstractas, no objetos reales.
-            if string.sub(nombreStat, 1, 1) ~= "_" then
-                local stat = fuente.stat(nombreStat)
-                local plantilla = stat and stat.RootTemplate
-                if plantilla and plantilla ~= "" and not vistas[plantilla] then
-                    local cat = categoria(tipo, stat.Slot, stat.ArmorType)
-                    local nombre = cat and fuente.nombre(plantilla)
-                    if nombre and nombre ~= "" then
-                        vistas[plantilla] = true
-                        entradas[#entradas + 1] = {
-                            plantilla = plantilla,
-                            stat = nombreStat,
-                            tipo = tipo,
-                            esEscudo = tipo == "Armor" and string.find(stat.Slot or "", "Offhand", 1, true) ~= nil,
-                            nombre = nombre,
-                            categoria = cat,
-                            rareza = RAREZA_VISIBLE[stat.Rarity] or "Común",
-                            clave = normalizar(nombre),
-                            -- Se busca por nombre y por ID interno (WPN_Longsword_1).
-                            busqueda = normalizar(nombre) .. " " .. string.lower(nombreStat),
-                        }
-                    end
+    local plantillasVistas = {}
+    local objetosVistos = {}
+    local stats = {}
+    for _, o in ipairs(objetos) do
+        -- Las stats que empiezan por "_" son bases abstractas, no objetos reales.
+        if o.plantilla ~= "" and string.sub(o.stat, 1, 1) ~= "_" and not plantillasVistas[o.plantilla] then
+            if stats[o.stat] == nil then
+                stats[o.stat] = fuente.stat(o.stat) or false
+            end
+            local stat = stats[o.stat]
+            local cat = stat and categoria(o.tipo, stat.Slot, stat.ArmorType)
+            local nombre = cat and fuente.nombre(o.plantilla)
+            if nombre and nombre ~= "" then
+                local clave = normalizar(nombre)
+                local mismo = clave .. "\n" .. o.stat
+                if not objetosVistos[mismo] then
+                    objetosVistos[mismo] = true
+                    plantillasVistas[o.plantilla] = true
+                    entradas[#entradas + 1] = {
+                        plantilla = o.plantilla,
+                        stat = o.stat,
+                        tipo = o.tipo,
+                        esEscudo = o.tipo == "Armor" and string.find(stat.Slot or "", "Offhand", 1, true) ~= nil,
+                        nombre = nombre,
+                        categoria = cat,
+                        rareza = RAREZA_VISIBLE[stat.Rarity] or "Común",
+                        clave = clave,
+                        -- Se busca por nombre y por ID interno (WPN_Longsword_1).
+                        busqueda = clave .. " " .. string.lower(o.stat),
+                    }
                 end
             end
         end
@@ -137,6 +162,9 @@ function Catalogo.construir(fuente)
     table.sort(entradas, function(a, b)
         if a.clave ~= b.clave then
             return a.clave < b.clave
+        end
+        if a.stat ~= b.stat then
+            return a.stat < b.stat
         end
         return a.plantilla < b.plantilla
     end)
