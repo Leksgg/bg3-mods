@@ -77,4 +77,91 @@ function Fuente.icono(plantilla)
     end)
 end
 
+-- Un atributo de una stat; nil si esa stat no lo tiene.
+local function atributo(s, nombre)
+    local ok, valor = pcall(function()
+        return s[nombre]
+    end)
+    if ok then
+        return valor
+    end
+    return nil
+end
+
+local function lista(tabla)
+    local salida = {}
+    if type(tabla) == "table" then
+        for _, v in ipairs(tabla) do
+            salida[#salida + 1] = tostring(v)
+        end
+    end
+    return salida
+end
+
+-- Los datos en bruto de lo que hace el objeto, para Efectos.lineas.
+-- Solo se piden los atributos que existen en cada tipo de stat: pedir uno
+-- que no existe llena el registro de avisos.
+function Fuente.detalle(entrada)
+    local ok, detalle = pcall(function()
+        local s = Ext.Stats.Get(entrada.stat)
+        if s == nil then
+            return nil
+        end
+        if entrada.tipo == "Weapon" then
+            return {
+                dano = s.Damage,
+                tipoDano = tostring(s["Damage Type"]),
+                versatil = s.VersatileDamage,
+                propiedades = lista(s["Weapon Properties"]),
+                boosts = { s.DefaultBoosts, s.Boosts, s.BoostsOnEquipMainHand, s.BoostsOnEquipOffHand },
+                pasivas = { s.PassivesOnEquip, s.PassivesMainHand, s.PassivesOffHand },
+            }
+        end
+        return {
+            claseArmadura = s.ArmorClass,
+            caracteristicaCA = tostring(s["Armor Class Ability"]),
+            topeCaracteristica = s["Ability Modifier Cap"],
+            esEscudo = entrada.esEscudo,
+            boosts = { s.DefaultBoosts, s.Boosts },
+            pasivas = { s.PassivesOnEquip },
+        }
+    end)
+    if ok then
+        return detalle
+    end
+    return nil
+end
+
+-- Nombre, descripción y parámetros de una pasiva o un conjuro, ya traducidos.
+function Fuente.textoDe(nombreStat)
+    local ok, texto = pcall(function()
+        local s = Ext.Stats.Get(nombreStat)
+        if s == nil then
+            return nil
+        end
+        local function traducido(handle)
+            if handle == nil or handle == "" then
+                return nil
+            end
+            local t = Ext.Loca.GetTranslatedString(handle, "")
+            if t == "" then
+                return nil
+            end
+            return t
+        end
+        local descripcion = traducido(atributo(s, "Description"))
+        local params = atributo(s, "DescriptionParams")
+        if descripcion == nil then
+            -- Algunas pasivas solo traen la descripción larga.
+            descripcion = traducido(atributo(s, "ExtraDescription"))
+            params = atributo(s, "ExtraDescriptionParams")
+        end
+        return { nombre = traducido(atributo(s, "DisplayName")), descripcion = descripcion, params = params }
+    end)
+    if ok then
+        return texto
+    end
+    return nil
+end
+
 return Fuente

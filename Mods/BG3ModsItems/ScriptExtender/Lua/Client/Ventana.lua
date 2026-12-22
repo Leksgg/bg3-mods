@@ -4,6 +4,7 @@
 
 local Catalogo = Ext.Require("Shared/Catalogo.lua")
 local Fuente = Ext.Require("Shared/Fuente.lua")
+local Efectos = Ext.Require("Shared/Efectos.lua")
 local Canal = Ext.Require("Shared/Canal.lua")
 
 -- Más filas hacen lenta la ventana; con 150 basta para elegir afinando la búsqueda.
@@ -53,14 +54,28 @@ local function pedir(entrada)
     end)
 end
 
--- Ficha al pasar el ratón: nombre, tipo y rareza, descripción del juego,
--- ID interno y plantilla. Se rellena al crear la fila, solo para las visibles.
+-- Ficha al pasar el ratón: nombre, tipo y rareza, lo que hace el objeto al
+-- equiparlo, la leyenda del juego, el ID interno y la plantilla. Se rellena al
+-- crear la fila, solo para las visibles.
 local function ficha(elemento, entrada)
     local ok, err = pcall(function()
         local tooltip = elemento:Tooltip()
         tooltip:AddText(entrada.nombre)
         tooltip:AddText(entrada.categoria .. " - " .. entrada.rareza)
         tooltip:AddSeparator()
+        -- Lo que hace al equiparlo: daño o armadura, efectos, pasivas y conjuros.
+        -- Se calcula una vez por objeto: la ficha se crea para el icono y para el nombre.
+        if entrada.efectos == nil then
+            entrada.efectos = Efectos.lineas(Fuente.detalle(entrada), Fuente.textoDe, Catalogo.limpiarDescripcion)
+        end
+        local efectos = entrada.efectos
+        for _, linea in ipairs(efectos) do
+            tooltip:AddText(linea).TextWrapPos = ANCHO_FICHA
+        end
+        if #efectos > 0 then
+            tooltip:AddSeparator()
+        end
+        -- La leyenda del objeto.
         local descripcion = Catalogo.limpiarDescripcion(Fuente.descripcion(entrada.plantilla))
         local texto = tooltip:AddText(descripcion or "Sin descripción en el juego.")
         texto.TextWrapPos = ANCHO_FICHA

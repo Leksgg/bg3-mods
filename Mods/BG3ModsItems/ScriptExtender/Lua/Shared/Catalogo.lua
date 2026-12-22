@@ -90,6 +90,8 @@ function Catalogo.construir(fuente)
                         entradas[#entradas + 1] = {
                             plantilla = plantilla,
                             stat = nombreStat,
+                            tipo = tipo,
+                            esEscudo = tipo == "Armor" and string.find(stat.Slot or "", "Offhand", 1, true) ~= nil,
                             nombre = nombre,
                             categoria = cat,
                             rareza = RAREZA_VISIBLE[stat.Rarity] or "Común",

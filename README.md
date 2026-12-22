@@ -15,7 +15,7 @@ La documentación del proyecto (estado, decisiones, pendientes) está en el vaul
 
 - **Abrir o cerrar la ventana:** Ctrl + Shift + la letra «o». También vale Ctrl + Shift + el número cero, porque la letra y el número se confunden al leerlos. Otra forma: el comando `!objetos` en la consola de Script Extender.
 - **Filtros:** busca por nombre o por ID interno (`WPN_Longsword_1`), sin importar tildes ni mayúsculas, y filtra por tipo (Armas, Armaduras, Equipo) y por rareza.
-- **Cómo reconocer cada objeto:** cada fila lleva el icono del inventario. Al pasar el ratón por el icono o el nombre sale una ficha con la descripción del juego, el ID interno y la plantilla. Las estadísticas de daño o armadura no salen, porque esa ficha la dibuja el propio juego.
+- **Cómo reconocer cada objeto:** cada fila lleva el icono del inventario. Al pasar el ratón por el icono o el nombre sale una ficha con lo que hace el objeto al equiparlo (daño o clase de armadura, efectos, pasivas y conjuros), la leyenda del juego, el ID interno y la plantilla. Un efecto que el mod no sabe traducir sale tal cual lo guarda el juego, detrás de «Efecto:».
 - **Pedir un objeto:** elige la cantidad (de 1 a 20) y pulsa «Dar» en la fila del objeto.
 - **Qué se cuenta como cada tipo:**
   - Armaduras: las del torso y los escudos.
@@ -34,8 +34,10 @@ Mods/BG3ModsItems/
     Server/Entrega.lua             valida el pedido y llama a TemplateAddTo
     Shared/Catalogo.lua            lógica pura: clasificar, buscar, limpiar descripciones, acotar cantidad
     Shared/Fuente.lua              lee del juego stats, plantillas, textos e iconos
+    Shared/Efectos.lua             lógica pura: convierte los datos del objeto en las líneas de la ficha
     Shared/Canal.lua               canal de red entre cliente y servidor
 tests/test_catalogo.lua            pruebas de Catalogo.lua sin el juego
+tests/test_efectos.lua             pruebas de Efectos.lua sin el juego
 tools/instalar-local.sh            copia el mod suelto a la carpeta de bg3le
 tools/bg3le-obs/                   arreglo para usar bg3le con obs-gamecapture
 ```
@@ -45,7 +47,8 @@ La entrega no se fía del cliente: el servidor solo acepta plantillas que estén
 ## Desarrollo
 
 ```sh
-luajit tests/test_catalogo.lua     # pruebas unitarias
+luajit tests/test_catalogo.lua     # pruebas unitarias del catálogo
+luajit tests/test_efectos.lua      # pruebas unitarias de los efectos
 tools/instalar-local.sh            # copia el mod a ~/.local/share/bg3le/mods/Mods/
 tools/instalar-local.sh --quitar   # lo quita
 ```
