@@ -1,6 +1,9 @@
 # BG3 Mods Items
 
-Mod de Script Extender para Baldur's Gate 3. Abre una ventana dentro del juego donde buscas cualquier arma, armadura o pieza de equipo que ya exista en el juego y la añades al inventario del personaje que controlas. Los consumibles, la comida y la ropa de campamento no aparecen.
+Dos mods de Script Extender para Baldur's Gate 3, independientes entre sí:
+
+- **BG3ModsItems (objetos a pedido):** una ventana dentro del juego donde buscas cualquier arma, armadura o pieza de equipo que ya exista en el juego y la añades al inventario del personaje que controlas. Los consumibles, la comida y la ropa de campamento no aparecen.
+- **BG3DadoTrucado (dado trucado):** mientras está activo, las tiradas de todo tu grupo salen siempre 20 y los ataques que aciertan son críticos.
 
 La documentación del proyecto (estado, decisiones, pendientes) está en el vault LksVault, en `02 Proyectos/BG3 Mods Items/`.
 
@@ -11,13 +14,20 @@ La documentación del proyecto (estado, decisiones, pendientes) está en el vaul
   - En Windows o con Proton: [bg3se](https://github.com/Norbyte/bg3se).
 - No depende de otros mods.
 
-## Uso
+## Uso de los objetos a pedido
 
 - **Abrir o cerrar la ventana:** Ctrl + Shift + la letra «o». También vale Ctrl + Shift + el número cero, porque la letra y el número se confunden al leerlos. Otra forma: el comando `!objetos` en la consola de Script Extender.
 - **Filtros:** busca por nombre o por ID interno (`WPN_Longsword_1`), sin importar tildes ni mayúsculas, y filtra por tipo de pieza y por rareza.
 - **Cómo reconocer cada objeto:** cada fila lleva el icono del inventario. Al pasar el ratón por el icono o el nombre sale una ficha con lo que hace el objeto al equiparlo (daño o clase de armadura, efectos, pasivas y conjuros), la leyenda del juego, el ID interno y la plantilla. Un efecto que el mod no sabe traducir sale tal cual lo guarda el juego, detrás de «Efecto:».
 - **Pedir un objeto:** elige la cantidad (de 1 a 20) y pulsa «Dar» en la fila del objeto.
 - **Tipos del filtro:** armas cuerpo a cuerpo, armas a distancia, armaduras, ropa y atuendos (piezas de torso sin tipo de armadura), escudos, cascos, capas, guantes, botas, amuletos, anillos e instrumentos. El desplegable solo ofrece los tipos que tienen algún objeto.
+
+## Uso del dado trucado
+
+- **Qué cubre:** pruebas de habilidad (también las de diálogo y las pasivas), pruebas de característica, tiradas de salvación y tiradas de ataque. Los ataques que aciertan son críticos. La iniciativa y el daño no cambian.
+- **A quién:** a todos los personajes del grupo, también a los que entren después. A quien sale del grupo se le quita.
+- **Activar y desactivar:** nace activo. En la consola del servidor de Script Extender, `!dado off` lo desactiva, `!dado on` lo activa y `!dado` dice cómo está. El estado se guarda con la partida.
+- **Antes de desinstalarlo:** desactívalo con `!dado off` y guarda. Los efectos se guardan con la partida, así que quitar el mod sin desactivarlo los deja puestos para siempre.
 
 ## Estructura
 
@@ -34,9 +44,16 @@ Mods/BG3ModsItems/
     Shared/Fuente.lua              lee del juego stats, plantillas, textos e iconos
     Shared/Efectos.lua             lógica pura: convierte los datos del objeto en las líneas de la ficha
     Shared/Canal.lua               canal de red entre cliente y servidor
+Mods/BG3DadoTrucado/
+  meta.lsx, ScriptExtender/Config.json
+  ScriptExtender/Lua/
+    BootstrapServer.lua            carga el dado
+    Server/Trucar.lua              aplica los efectos al grupo y atiende el comando «dado»
+    Shared/Dado.lua                lógica pura: qué efectos, a quién y cuándo
 tests/test_catalogo.lua            pruebas de Catalogo.lua sin el juego
 tests/test_efectos.lua             pruebas de Efectos.lua sin el juego
-tools/instalar-local.sh            copia el mod suelto a la carpeta de bg3le
+tests/test_dado.lua                pruebas de Dado.lua sin el juego
+tools/instalar-local.sh            copia los mods sueltos a la carpeta de bg3le
 tools/bg3le-obs/                   arreglo para usar bg3le con obs-gamecapture
 ```
 
@@ -47,6 +64,7 @@ La entrega no se fía del cliente: el servidor solo acepta plantillas que estén
 ```sh
 luajit tests/test_catalogo.lua     # pruebas unitarias del catálogo
 luajit tests/test_efectos.lua      # pruebas unitarias de los efectos
+luajit tests/test_dado.lua         # pruebas unitarias del dado trucado
 tools/instalar-local.sh            # copia el mod a ~/.local/share/bg3le/mods/Mods/
 tools/instalar-local.sh --quitar   # lo quita
 ```
