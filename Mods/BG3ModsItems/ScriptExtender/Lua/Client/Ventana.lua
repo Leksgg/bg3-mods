@@ -7,8 +7,8 @@ local Fuente = Ext.Require("Shared/Fuente.lua")
 local Efectos = Ext.Require("Shared/Efectos.lua")
 local Canal = Ext.Require("Shared/Canal.lua")
 
--- Más filas hacen lenta la ventana; con 150 basta para elegir afinando la búsqueda.
-local LIMITE_FILAS = 150
+-- Filas por página. Más filas hacen lenta la ventana al redibujar.
+local FILAS_POR_PAGINA = 100
 
 -- Tamaño del icono en la lista y ancho de la ficha antes de partir líneas, en píxeles.
 local TAMANO_ICONO = { 40, 40 }
@@ -65,11 +65,7 @@ local function ficha(elemento, entrada)
         tooltip:AddText(entrada.categoria .. " - " .. entrada.rareza)
         tooltip:AddSeparator()
         -- Lo que hace al equiparlo: daño o armadura, efectos, pasivas y conjuros.
-        -- Se calcula una vez por objeto: la ficha se crea para el icono y para el nombre.
-        if entrada.efectos == nil then
-            entrada.efectos = Efectos.lineas(Fuente.detalle(entrada), Fuente.textoDe, Catalogo.limpiarDescripcion)
-        end
-        local efectos = entrada.efectos
+        local efectos = entrada.efectos or {}
         for _, linea in ipairs(efectos) do
             tooltip:AddText(linea).TextWrapPos = ANCHO_FICHA
         end
@@ -95,38 +91,50 @@ for _, c in ipairs(Efectos.CARACTERISTICAS) do
     CARACTERISTICAS[#CARACTERISTICAS + 1] = c
 end
 
--- Apunta en cada objeto a qué características afecta. Recorre todo el catálogo,
--- así que se hace una sola vez, la primera que se usa ese filtro.
-local etiquetado = false
+-- Prepara cada objeto para buscar y filtrar: lo que hace (para la ficha y
+-- para el buscador) y a qué características afecta. Recorre todo el catálogo
+-- una sola vez, al abrir la ventana por primera vez.
 local function etiquetar()
-    if etiquetado then
-        return
-    end
     for _, entrada in ipairs(entradas) do
-        entrada.caracteristicas = Efectos.caracteristicas(Fuente.efectosEnBruto(entrada))
+        local ok, err = pcall(function()
+            entrada.efectos = Efectos.lineas(Fuente.detalle(entrada), Fuente.textoDe, Catalogo.limpiarDescripcion)
+            entrada.caracteristicas = Efectos.caracteristicas(Fuente.efectosEnBruto(entrada))
+            Catalogo.anadirBusqueda(entrada, table.concat(entrada.efectos, " "))
+        end)
+        if not ok then
+            entrada.efectos = entrada.efectos or {}
+            Ext.Log.PrintWarning("BG3ModsItems: no se pudieron leer los efectos de " .. entrada.stat .. ": " .. tostring(err))
+        end
     end
-    etiquetado = true
 end
+
+-- La página que se está viendo, empezando en 0.
+local pagina = 0
 
 local function refrescar()
     local texto = ui.busqueda.Text
     local cat = tipos[ui.categoria.SelectedIndex + 1]
     local rareza = Catalogo.RAREZAS[ui.rareza.SelectedIndex + 1]
     local car = CARACTERISTICAS[ui.caracteristica.SelectedIndex + 1]
-    if car ~= "Todas" then
-        etiquetar()
+    local resultado, total = Catalogo.buscar(entradas, texto, cat, rareza, FILAS_POR_PAGINA, car, pagina * FILAS_POR_PAGINA)
+    local paginas = Catalogo.paginas(total, FILAS_POR_PAGINA)
+    -- Si el filtro deja menos páginas que la que se veía, se vuelve a la última.
+    if pagina >= paginas then
+        pagina = paginas - 1
+        resultado, total = Catalogo.buscar(entradas, texto, cat, rareza, FILAS_POR_PAGINA, car, pagina * FILAS_POR_PAGINA)
     end
-    local resultado, total = Catalogo.buscar(entradas, texto, cat, rareza, LIMITE_FILAS, car)
+
+    ui.anterior.Disabled = pagina == 0
+    ui.siguiente.Disabled = pagina >= paginas - 1
+    if total == 0 then
+        ui.cuenta.Label = "Nada coincide con esa búsqueda."
+    else
+        ui.cuenta.Label = string.format("%d objetos. Página %d de %d.", total, pagina + 1, paginas)
+    end
 
     ui.lista:RemoveAllChildren()
     if total == 0 then
-        ui.lista:AddText("Nada coincide con esa búsqueda.")
         return
-    end
-    if total > #resultado then
-        ui.lista:AddText(string.format("%d coincidencias; se muestran %d. Escribe más para afinar.", total, #resultado))
-    else
-        ui.lista:AddText(string.format("%d coincidencias.", total))
     end
 
     local tabla = ui.lista:AddTable("Resultados", 5)
@@ -152,6 +160,12 @@ local function refrescar()
     end
 end
 
+-- Un cambio de búsqueda o de filtro vuelve a la primera página.
+local function filtrar()
+    pagina = 0
+    refrescar()
+end
+
 local function crear()
     local ventana = Ext.IMGUI.NewWindow("Objetos a pedido")
     ventana.Closeable = true
@@ -159,7 +173,7 @@ local function crear()
 
     ui = { ventana = ventana }
     ui.busqueda = ventana:AddInputText("Buscar", "")
-    ui.busqueda.Hint = "Nombre o ID del objeto"
+    ui.busqueda.Hint = "Nombre, efecto o ID (por ejemplo: fuerza, sigilo, +2)"
     ui.categoria = ventana:AddCombo("Tipo")
     ui.categoria.Options = tipos
     ui.categoria.SelectedIndex = 0
@@ -172,18 +186,34 @@ local function crear()
     ui.cantidad = ventana:AddInputInt("Cantidad", 1)
     ui.aviso = ventana:AddText("")
     ventana:AddSeparator()
+    ui.anterior = ventana:AddButton("< Anterior")
+    ui.siguiente = ventana:AddButton("Siguiente >")
+    ui.siguiente.SameLine = true
+    ui.cuenta = ventana:AddText("")
+    ui.cuenta.SameLine = true
     ui.lista = ventana:AddChildWindow("Lista")
 
-    ui.busqueda.OnChange = refrescar
-    ui.categoria.OnChange = refrescar
-    ui.rareza.OnChange = refrescar
-    ui.caracteristica.OnChange = refrescar
+    ui.busqueda.OnChange = filtrar
+    ui.categoria.OnChange = filtrar
+    ui.rareza.OnChange = filtrar
+    ui.caracteristica.OnChange = filtrar
+    ui.anterior.OnClick = function()
+        if pagina > 0 then
+            pagina = pagina - 1
+            refrescar()
+        end
+    end
+    ui.siguiente.OnClick = function()
+        pagina = pagina + 1
+        refrescar()
+    end
 end
 
 local function alternar()
     if entradas == nil then
         entradas = Catalogo.construir(Fuente)
         tipos = Catalogo.categoriasCon(entradas)
+        etiquetar()
         Ext.Log.Print(string.format("BG3ModsItems: catálogo con %d objetos", #entradas))
     end
     if ui == nil then

@@ -187,13 +187,24 @@ function Catalogo.categoriasCon(entradas)
     return lista
 end
 
--- Filtra por texto (todas las palabras deben aparecer), categoría, rareza y
--- característica a la que afecta (entrada.caracteristicas, que rellena la ventana).
--- Devuelve como mucho `limite` entradas y el total de coincidencias.
-function Catalogo.buscar(entradas, texto, cat, rareza, limite, caracteristica)
+-- Añade texto por el que también se puede encontrar un objeto: lo que hace
+-- (sus efectos), para que «fuerza 23» o «sigilo» lo encuentren.
+function Catalogo.anadirBusqueda(entrada, texto)
+    if texto ~= nil and texto ~= "" then
+        entrada.busqueda = entrada.busqueda .. " " .. normalizar(texto)
+    end
+end
+
+-- Filtra por texto (todas las palabras deben aparecer en el nombre, el ID o los
+-- efectos), categoría, rareza y característica a la que afecta
+-- (entrada.caracteristicas, que rellena la ventana).
+-- Salta las primeras `saltar` coincidencias y devuelve como mucho `limite`
+-- entradas, junto con el total de coincidencias: así se pagina la lista.
+function Catalogo.buscar(entradas, texto, cat, rareza, limite, caracteristica, saltar)
     local buscadas = palabras(texto)
     local resultado = {}
     local total = 0
+    saltar = saltar or 0
     for _, entrada in ipairs(entradas) do
         local coincide = (cat == nil or cat == "Todo" or entrada.categoria == cat)
             and (rareza == nil or rareza == "Todas" or entrada.rareza == rareza)
@@ -209,12 +220,20 @@ function Catalogo.buscar(entradas, texto, cat, rareza, limite, caracteristica)
         end
         if coincide then
             total = total + 1
-            if limite == nil or #resultado < limite then
+            if total > saltar and (limite == nil or #resultado < limite) then
                 resultado[#resultado + 1] = entrada
             end
         end
     end
     return resultado, total
+end
+
+-- Cuántas páginas hacen falta para `total` filas; al menos una.
+function Catalogo.paginas(total, porPagina)
+    if total <= 0 then
+        return 1
+    end
+    return math.floor((total - 1) / porPagina) + 1
 end
 
 -- Las descripciones del juego traen marcas para su propia ficha

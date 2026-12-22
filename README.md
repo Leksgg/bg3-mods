@@ -17,8 +17,9 @@ La documentación del proyecto (estado, decisiones, pendientes) está en el vaul
 ## Uso de los objetos a pedido
 
 - **Abrir o cerrar la ventana:** Ctrl + Shift + la letra «o». También vale Ctrl + Shift + el número cero, porque la letra y el número se confunden al leerlos. Otra forma: el comando `!objetos` en la consola de Script Extender.
-- **Filtros:** busca por nombre o por ID interno (`WPN_Longsword_1`), sin importar tildes ni mayúsculas, y filtra por tipo de pieza, por rareza y por característica (Fuerza, Destreza, Constitución, Inteligencia, Sabiduría o Carisma). Un objeto entra en una característica si la sube o si da bonificador o ventaja en sus tiradas de salvación o pruebas; un requisito («si tu Fuerza es menor de 13») no cuenta.
+- **Filtros:** busca por nombre, por lo que hace el objeto («fuerza», «sigilo», «+2») o por ID interno (`WPN_Longsword_1`), sin importar tildes ni mayúsculas, y filtra por tipo de pieza, por rareza y por característica (Fuerza, Destreza, Constitución, Inteligencia, Sabiduría o Carisma). Un objeto entra en una característica si la sube o si da bonificador o ventaja en sus tiradas de salvación o pruebas; un requisito («si tu Fuerza es menor de 13») no cuenta.
 - **Cómo reconocer cada objeto:** cada fila lleva el icono del inventario. Al pasar el ratón por el icono o el nombre sale una ficha con lo que hace el objeto al equiparlo (daño o clase de armadura, efectos, pasivas y conjuros), la leyenda del juego, el ID interno y la plantilla. Un efecto que el mod no sabe traducir sale tal cual lo guarda el juego, detrás de «Efecto:».
+- **Páginas:** la lista enseña 100 objetos por página, con los botones «Anterior» y «Siguiente».
 - **Pedir un objeto:** elige la cantidad (de 1 a 20) y pulsa «Dar» en la fila del objeto.
 - **Tipos del filtro:** armas cuerpo a cuerpo, armas a distancia, armaduras, ropa y atuendos (piezas de torso sin tipo de armadura), escudos, cascos, capas, guantes, botas, amuletos, anillos e instrumentos. El desplegable solo ofrece los tipos que tienen algún objeto.
 

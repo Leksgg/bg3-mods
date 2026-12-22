@@ -194,6 +194,42 @@ prueba("buscar filtra por categoría y rareza", function()
     igual(r[1].plantilla, "t-daga")
 end)
 
+prueba("buscar pagina saltando coincidencias", function()
+    local r, total = Catalogo.buscar(entradas, "", "Todo", "Todas", 3, nil, 0)
+    igual(#r, 3); igual(total, #entradas)
+    igual(r[1].plantilla, entradas[1].plantilla)
+    r, total = Catalogo.buscar(entradas, "", "Todo", "Todas", 3, nil, 3)
+    igual(#r, 3); igual(total, #entradas)
+    igual(r[1].plantilla, entradas[4].plantilla, "la segunda página empieza en la cuarta")
+    r, total = Catalogo.buscar(entradas, "", "Todo", "Todas", 3, nil, 6)
+    igual(#r, #entradas - 6, "la última página trae lo que queda")
+    r, total = Catalogo.buscar(entradas, "", "Todo", "Todas", 3, nil, 99)
+    igual(#r, 0); igual(total, #entradas)
+end)
+
+prueba("paginas cuenta las que hacen falta", function()
+    igual(Catalogo.paginas(0, 100), 1)
+    igual(Catalogo.paginas(1, 100), 1)
+    igual(Catalogo.paginas(100, 100), 1)
+    igual(Catalogo.paginas(101, 100), 2)
+    igual(Catalogo.paginas(461, 100), 5)
+end)
+
+prueba("anadirBusqueda permite encontrar por efecto", function()
+    local e = { busqueda = "guanteletes de fuerza de gigante uni_arm_gloves", clave = "x", categoria = "Guantes", rareza = "Rara" }
+    local otro = { busqueda = "guantes de cuero arm_gloves", clave = "y", categoria = "Guantes", rareza = "Común" }
+    Catalogo.anadirBusqueda(e, "Fuerza sube a 23 si era menor")
+    Catalogo.anadirBusqueda(otro, "")
+    Catalogo.anadirBusqueda(otro, nil)
+    igual(otro.busqueda, "guantes de cuero arm_gloves")
+    local r, total = Catalogo.buscar({ e, otro }, "fuerza 23", "Todo", "Todas")
+    igual(total, 1)
+    r, total = Catalogo.buscar({ e, otro }, "FUERZA sube", "Guantes", "Todas")
+    igual(total, 1)
+    r, total = Catalogo.buscar({ e, otro }, "sabiduria", "Todo", "Todas")
+    igual(total, 0)
+end)
+
 prueba("buscar filtra por característica", function()
     local copia = {}
     for i, e in ipairs(entradas) do
