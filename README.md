@@ -1,9 +1,10 @@
 # BG3 Mods Items
 
-Dos mods de Script Extender para Baldur's Gate 3, independientes entre sí:
+Tres mods de Script Extender para Baldur's Gate 3, independientes entre sí:
 
 - **BG3ModsItems (objetos a pedido):** una ventana dentro del juego donde buscas cualquier arma, armadura o pieza de equipo que ya exista en el juego y la añades al inventario del personaje que controlas. Los consumibles, la comida y la ropa de campamento no aparecen.
 - **BG3DadoTrucado (dado trucado):** mientras está activo, las tiradas de todo tu grupo salen siempre 20 y los ataques que aciertan son críticos.
+- **BG3PasoLigero (paso ligero):** mientras está activo, tu grupo corre más rápido fuera de combate. El movimiento en combate no cambia.
 
 La documentación del proyecto (estado, decisiones, pendientes) está en el vault LksVault, en `02 Proyectos/BG3 Mods Items/`.
 
@@ -31,6 +32,14 @@ La documentación del proyecto (estado, decisiones, pendientes) está en el vaul
 - **Activar y desactivar:** nace activo. Ctrl + Shift + la letra «d» lo apaga o lo enciende para todo el grupo, y un aviso en pantalla dice cómo ha quedado durante unos segundos. El mismo aviso sale al entrar en la partida. El estado se guarda con la partida. También vale, en la consola del servidor de Script Extender, `!dado off`, `!dado on` y `!dado`.
 - **Antes de desinstalarlo:** desactívalo y guarda. Los efectos se guardan con la partida, así que quitar el mod sin desactivarlo los deja puestos para siempre.
 
+## Uso del paso ligero
+
+- **Qué cambia:** la velocidad a la que corren los personajes del grupo fuera de combate: de 3,75 a 5,625 metros por segundo (una vez y media).
+- **Qué no cambia:** el combate. Ahí el juego mueve a los personajes con otra velocidad, y lo que pueden andar en un turno depende de su movimiento, que el mod no toca. Tampoco cambian andar ni el sigilo.
+- **A quién:** a todos los personajes del grupo, también a los que entren después. A quien sale del grupo se le devuelve su velocidad. Las invocaciones y los familiares no están incluidos. Un personaje cuya plantilla no corre a la velocidad normal (una forma animal, por ejemplo) se deja como está.
+- **Activar y desactivar:** nace activo. Ctrl + Shift + la letra «v» lo apaga o lo enciende para todo el grupo, y un aviso en pantalla dice cómo ha quedado durante unos segundos. El mismo aviso sale al entrar en la partida. El estado se guarda con la partida. También vale, en la consola del servidor de Script Extender, `!paso off`, `!paso on` y `!paso`.
+- **Desinstalarlo:** no deja rastro en la partida. El cambio vive en la memoria del juego: al quitar el mod y reiniciar el juego, todo corre a su velocidad.
+
 ## Estructura
 
 ```text
@@ -56,10 +65,20 @@ Mods/BG3DadoTrucado/
     Server/Trucar.lua              aplica los efectos al grupo y atiende el interruptor
     Shared/Canal.lua               canal de red entre cliente y servidor
     Shared/Dado.lua                lógica pura: qué efectos, a quién y cuándo
+Mods/BG3PasoLigero/
+  meta.lsx, ScriptExtender/Config.json
+  ScriptExtender/Lua/
+    BootstrapServer.lua            carga el paso ligero
+    BootstrapClient.lua            carga el interruptor
+    Client/Interruptor.lua         el atajo de teclado y el aviso en pantalla
+    Server/Correr.lua              cambia la velocidad de carrera del grupo y atiende el interruptor
+    Shared/Canal.lua               canal de red entre cliente y servidor
+    Shared/Paso.lua                lógica pura: a quién se le cambia la carrera y cuándo se devuelve
 tests/test_catalogo.lua            pruebas de Catalogo.lua sin el juego
 tests/test_efectos.lua             pruebas de Efectos.lua sin el juego
 tests/test_dado.lua                pruebas de Dado.lua sin el juego
 tests/test_tesoro.lua              pruebas de Tesoro.lua sin el juego
+tests/test_paso.lua                pruebas de Paso.lua sin el juego
 tools/instalar-local.sh            copia los mods sueltos a la carpeta de bg3le
 tools/bg3le-obs/                   arreglo para usar bg3le con obs-gamecapture
 ```
@@ -75,6 +94,7 @@ luajit tests/test_catalogo.lua     # pruebas unitarias del catálogo
 luajit tests/test_efectos.lua      # pruebas unitarias de los efectos
 luajit tests/test_dado.lua         # pruebas unitarias del dado trucado
 luajit tests/test_tesoro.lua       # pruebas unitarias de la entrega por stats
+luajit tests/test_paso.lua         # pruebas unitarias del paso ligero
 tools/instalar-local.sh            # copia el mod a ~/.local/share/bg3le/mods/Mods/
 tools/instalar-local.sh --quitar   # lo quita
 ```
