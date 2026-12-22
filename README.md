@@ -21,6 +21,7 @@ La documentación del proyecto (estado, decisiones, pendientes) está en el vaul
 - **Cómo reconocer cada objeto:** cada fila lleva el icono del inventario. Al pasar el ratón por el icono o el nombre sale una ficha con lo que hace el objeto al equiparlo (daño o clase de armadura, efectos, pasivas y conjuros), la leyenda del juego, el ID interno y la plantilla. Un efecto que el mod no sabe traducir sale tal cual lo guarda el juego, detrás de «Efecto:».
 - **Páginas:** la lista enseña 100 objetos por página, con los botones «Anterior» y «Siguiente».
 - **Pedir un objeto:** elige la cantidad (de 1 a 20) y pulsa «Dar» en la fila del objeto.
+- **Variantes:** algunos objetos tienen otra versión con el mismo nombre y aspecto, pero con otras estadísticas (una versión mejorada, por ejemplo). Salen en la lista con «(variante)» detrás del nombre; la ficha dice qué hace cada una. Escribe «variante» en el buscador para verlas todas.
 - **Tipos del filtro:** armas cuerpo a cuerpo, armas a distancia, armaduras, ropa y atuendos (piezas de torso sin tipo de armadura), escudos, cascos, capas, guantes, botas, amuletos, anillos e instrumentos. El desplegable solo ofrece los tipos que tienen algún objeto.
 
 ## Uso del dado trucado
@@ -40,10 +41,11 @@ Mods/BG3ModsItems/
     BootstrapClient.lua            carga la ventana
     BootstrapServer.lua            carga la entrega
     Client/Ventana.lua             ventana IMGUI, atajo y comando de consola
-    Server/Entrega.lua             valida el pedido y llama a TemplateAddTo
+    Server/Entrega.lua             valida el pedido y entrega: TemplateAddTo, o tabla de tesoro si es una variante
     Shared/Catalogo.lua            lógica pura: clasificar, buscar, limpiar descripciones, acotar cantidad
     Shared/Fuente.lua              lee del juego stats, plantillas, textos e iconos
     Shared/Efectos.lua             lógica pura: convierte los datos del objeto en las líneas de la ficha
+    Shared/Tesoro.lua              lógica pura: entrega de una variante por sus stats, con una tabla de tesoro propia
     Shared/Canal.lua               canal de red entre cliente y servidor
 Mods/BG3DadoTrucado/
   meta.lsx, ScriptExtender/Config.json
@@ -57,11 +59,14 @@ Mods/BG3DadoTrucado/
 tests/test_catalogo.lua            pruebas de Catalogo.lua sin el juego
 tests/test_efectos.lua             pruebas de Efectos.lua sin el juego
 tests/test_dado.lua                pruebas de Dado.lua sin el juego
+tests/test_tesoro.lua              pruebas de Tesoro.lua sin el juego
 tools/instalar-local.sh            copia los mods sueltos a la carpeta de bg3le
 tools/bg3le-obs/                   arreglo para usar bg3le con obs-gamecapture
 ```
 
-La entrega no se fía del cliente: el servidor solo acepta plantillas que estén en su propia lista de armas, armaduras y equipo, y solo entrega a un personaje del grupo. Si el personaje no es del grupo, el objeto va al anfitrión.
+La entrega no se fía del cliente: el servidor solo acepta plantillas y variantes que estén en su propia lista de armas, armaduras y equipo, y solo entrega a un personaje del grupo. Si el personaje no es del grupo, el objeto va al anfitrión.
+
+Una variante no se puede pedir por su plantilla, porque `TemplateAddTo` da las stats que trae la plantilla. Se entrega como lo hace el juego: una tabla de tesoro propia (`BG3MI_<stat>_x<cantidad>`) y `GenerateTreasure`. El juego marca al personaje como «tesoro ya generado» y con esa marca no genera nada más, así que el mod la quita antes y después de cada entrega. Las tablas viven en la memoria del juego y no se guardan con la partida.
 
 ## Desarrollo
 
@@ -69,6 +74,7 @@ La entrega no se fía del cliente: el servidor solo acepta plantillas que estén
 luajit tests/test_catalogo.lua     # pruebas unitarias del catálogo
 luajit tests/test_efectos.lua      # pruebas unitarias de los efectos
 luajit tests/test_dado.lua         # pruebas unitarias del dado trucado
+luajit tests/test_tesoro.lua       # pruebas unitarias de la entrega por stats
 tools/instalar-local.sh            # copia el mod a ~/.local/share/bg3le/mods/Mods/
 tools/instalar-local.sh --quitar   # lo quita
 ```

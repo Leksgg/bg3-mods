@@ -8,6 +8,10 @@
 -- fuente.objetos()           -> lista de { plantilla = id, stat = nombre, tipo = "Weapon" o "Armor" }
 -- fuente.stat(nombre)        -> { Slot = ..., ArmorType = ..., Rarity = ... } o nil
 -- fuente.nombre(templateId)  -> nombre visible del objeto en el idioma del juego, o nil
+--
+-- Opcionales, para las variantes (stats que usan la plantilla de otras stats):
+-- fuente.variantes()         -> lista de { plantilla, stat, tipo, base = stats de la plantilla, tipoBase }
+-- fuente.firma(stat, tipo)   -> texto con todo lo que la ficha enseña de esas stats, o nil
 
 local Catalogo = {}
 
@@ -111,6 +115,12 @@ end
 -- Dos plantillas con el mismo nombre y las mismas stats son el mismo objeto con
 -- otro aspecto: se deja una sola. Con el mismo nombre y stats distintas se dejan
 -- las dos, y el ID de la ficha las distingue.
+--
+-- Después van las variantes: stats cuya plantilla trae otras stats (la versión
+-- mejorada de un objeto, por ejemplo). No se pueden pedir por plantilla, así
+-- que llevan `variante = true` y se entregan por sus stats. Solo entran las que
+-- se distinguen de la versión que ya está: con la misma firma serían una fila
+-- repetida.
 function Catalogo.construir(fuente)
     local objetos = {}
     for _, o in ipairs(fuente.objetos() or {}) do
@@ -144,6 +154,7 @@ function Catalogo.construir(fuente)
                     objetosVistos[mismo] = true
                     plantillasVistas[o.plantilla] = true
                     entradas[#entradas + 1] = {
+                        id = o.plantilla,
                         plantilla = o.plantilla,
                         stat = o.stat,
                         tipo = o.tipo,
@@ -159,9 +170,71 @@ function Catalogo.construir(fuente)
             end
         end
     end
+
+    local variantes = {}
+    for _, v in ipairs((fuente.variantes and fuente.variantes()) or {}) do
+        variantes[#variantes + 1] = v
+    end
+    -- Orden fijo, para que de dos variantes iguales quede siempre la misma.
+    table.sort(variantes, function(a, b)
+        if a.stat ~= b.stat then
+            return a.stat < b.stat
+        end
+        return a.plantilla < b.plantilla
+    end)
+    local firmas = {}
+    local function firma(nombreStat, tipo)
+        if firmas[nombreStat] == nil then
+            firmas[nombreStat] = fuente.firma(nombreStat, tipo) or false
+        end
+        return firmas[nombreStat]
+    end
+    local variantesVistas = {}
+    for _, v in ipairs(variantes) do
+        if v.plantilla ~= "" and string.sub(v.stat, 1, 1) ~= "_" then
+            if stats[v.stat] == nil then
+                stats[v.stat] = fuente.stat(v.stat) or false
+            end
+            local stat = stats[v.stat]
+            local cat = stat and categoria(v.tipo, stat.Slot, stat.ArmorType)
+            -- Sin firma no se sabe qué hace: se salta, como cualquier objeto ilegible.
+            local suya = cat and firma(v.stat, v.tipo)
+            -- Si la plantilla no es de arma ni de armadura, no hay versión con la que comparar.
+            local igualQueLaBase = suya and v.tipoBase ~= nil and suya == firma(v.base, v.tipoBase)
+            local nombre = suya and not igualQueLaBase and fuente.nombre(v.plantilla)
+            if nombre and nombre ~= "" then
+                local clave = normalizar(nombre)
+                local mismo = clave .. "\n" .. v.stat
+                local repetida = v.plantilla .. "\n" .. suya
+                if not objetosVistos[mismo] and not variantesVistas[repetida] then
+                    objetosVistos[mismo] = true
+                    variantesVistas[repetida] = true
+                    entradas[#entradas + 1] = {
+                        id = v.plantilla .. "|" .. v.stat,
+                        plantilla = v.plantilla,
+                        stat = v.stat,
+                        tipo = v.tipo,
+                        variante = true,
+                        esEscudo = v.tipo == "Armor" and string.find(stat.Slot or "", "Offhand", 1, true) ~= nil,
+                        nombre = nombre,
+                        categoria = cat,
+                        rareza = RAREZA_VISIBLE[stat.Rarity] or "Común",
+                        clave = clave,
+                        -- «variante» en el buscador las lista todas.
+                        busqueda = clave .. " " .. string.lower(v.stat) .. " variante",
+                    }
+                end
+            end
+        end
+    end
+
     table.sort(entradas, function(a, b)
         if a.clave ~= b.clave then
             return a.clave < b.clave
+        end
+        -- Con el mismo nombre, la versión de la plantilla va antes que su variante.
+        if (a.variante == true) ~= (b.variante == true) then
+            return b.variante == true
         end
         if a.stat ~= b.stat then
             return a.stat < b.stat

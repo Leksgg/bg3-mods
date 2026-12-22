@@ -12,18 +12,38 @@ function Fuente.listar(tipo)
     return {}
 end
 
--- Todas las plantillas de objeto del juego cuyas stats son de arma o de armadura.
-function Fuente.objetos()
+-- Las dos lecturas grandes (todas las stats y todas las plantillas) se hacen
+-- una vez: no cambian durante la partida y las usan objetos() y variantes().
+local tiposLeidos = nil
+local plantillasLeidas = nil
+
+-- Las stats de arma y de armadura: nombre -> "Weapon" o "Armor".
+local function tiposDeStat()
+    if tiposLeidos ~= nil then
+        return tiposLeidos
+    end
     local tipoDe = {}
     for _, tipo in ipairs({ "Weapon", "Armor" }) do
         for _, nombre in ipairs(Fuente.listar(tipo)) do
             tipoDe[nombre] = tipo
         end
     end
-    local lista = {}
+    -- Una lectura vacía (el juego aún no cargó las stats) no se guarda.
+    if next(tipoDe) ~= nil then
+        tiposLeidos = tipoDe
+    end
+    return tipoDe
+end
+
+-- Las stats que trae cada plantilla de objeto: id de plantilla -> nombre de stat.
+local function statsDePlantilla()
+    if plantillasLeidas ~= nil then
+        return plantillasLeidas
+    end
+    local mapa = {}
     local ok, plantillas = pcall(Ext.Template.GetAllRootTemplates)
     if not ok or plantillas == nil then
-        return lista
+        return mapa
     end
     for id, plantilla in pairs(plantillas) do
         local leida, stat = pcall(function()
@@ -32,11 +52,83 @@ function Fuente.objetos()
             end
             return nil
         end)
-        if leida and stat ~= nil and tipoDe[stat] then
-            lista[#lista + 1] = { plantilla = tostring(id), stat = tostring(stat), tipo = tipoDe[stat] }
+        if leida and stat ~= nil then
+            mapa[tostring(id)] = tostring(stat)
+        end
+    end
+    if next(mapa) ~= nil then
+        plantillasLeidas = mapa
+    end
+    return mapa
+end
+
+-- Todas las plantillas de objeto del juego cuyas stats son de arma o de armadura.
+function Fuente.objetos()
+    local tipoDe = tiposDeStat()
+    local lista = {}
+    for id, stat in pairs(statsDePlantilla()) do
+        if tipoDe[stat] then
+            lista[#lista + 1] = { plantilla = id, stat = stat, tipo = tipoDe[stat] }
         end
     end
     return lista
+end
+
+-- Las variantes: stats de arma o armadura cuya plantilla trae otras stats.
+-- Pedir esa plantilla da las otras; estas solo salen pidiéndolas por sus stats.
+function Fuente.variantes()
+    local tipoDe = tiposDeStat()
+    local dePlantilla = statsDePlantilla()
+    local lista = {}
+    for nombre, tipo in pairs(tipoDe) do
+        local ok, plantilla = pcall(function()
+            return Ext.Stats.Get(nombre).RootTemplate
+        end)
+        local base = ok and plantilla ~= nil and dePlantilla[plantilla]
+        if base and base ~= nombre then
+            lista[#lista + 1] = { plantilla = plantilla, stat = nombre, tipo = tipo, base = base, tipoBase = tipoDe[base] }
+        end
+    end
+    return lista
+end
+
+-- Lo que la ficha enseña de cada tipo de stat. Solo se piden los atributos que
+-- existen en ese tipo: pedir uno que no existe llena el registro de avisos.
+local ATRIBUTOS_FIRMA = {
+    Weapon = {
+        "Rarity", "Slot", "Damage", "Damage Type", "VersatileDamage", "Weapon Properties",
+        "DefaultBoosts", "Boosts", "BoostsOnEquipMainHand", "BoostsOnEquipOffHand",
+        "PassivesOnEquip", "PassivesMainHand", "PassivesOffHand",
+    },
+    Armor = {
+        "Rarity", "Slot", "ArmorClass", "ArmorType", "Armor Class Ability", "Ability Modifier Cap",
+        "Boosts", "DefaultBoosts", "PassivesOnEquip",
+    },
+}
+
+-- Texto con todo lo que la ficha enseña de unas stats. Dos stats con la misma
+-- firma son, para quien mira la lista, el mismo objeto.
+function Fuente.firma(nombre, tipo)
+    local ok, texto = pcall(function()
+        local s = Ext.Stats.Get(nombre)
+        local partes = { tipo }
+        for _, atributo in ipairs(ATRIBUTOS_FIRMA[tipo]) do
+            local valor = s[atributo]
+            if type(valor) == "table" then
+                local trozos = {}
+                for _, v in ipairs(valor) do
+                    trozos[#trozos + 1] = tostring(v)
+                end
+                valor = table.concat(trozos, ",")
+            end
+            partes[#partes + 1] = tostring(valor)
+        end
+        return table.concat(partes, "|")
+    end)
+    if ok then
+        return texto
+    end
+    return nil
 end
 
 function Fuente.stat(nombre)

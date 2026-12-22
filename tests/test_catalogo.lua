@@ -332,6 +332,97 @@ prueba("objetos con nombre propio que comparten stats entran todos", function()
     igual(e[3].nombre, "Daga bhaalista")
 end)
 
+-- Variantes: stats cuya plantilla trae otras stats.
+local function fuenteConVariantes(variantes, firmas, nombres)
+    return {
+        objetos = function()
+            return {
+                { plantilla = "p-chaleco", stat = "ARM_Chaleco", tipo = "Armor" },
+                { plantilla = "p-cimitarra", stat = "WPN_Cimitarra", tipo = "Weapon" },
+            }
+        end,
+        stat = function(n)
+            if n == "ARM_Interior_2" then return { Slot = "Underwear", Rarity = "Common" } end
+            if string.sub(n, 1, 3) == "WPN" then return { Slot = "Melee Main Weapon", Rarity = "Rare" } end
+            return { Slot = "Breast", ArmorType = "Cloth", Rarity = "VeryRare" }
+        end,
+        nombre = function(t) return (nombres or { ["p-chaleco"] = "Chaleco", ["p-cimitarra"] = "Cimitarra", ["p-concha"] = "Concha" })[t] end,
+        variantes = function() return variantes end,
+        firma = function(n) return firmas[n] end,
+    }
+end
+
+prueba("una variante distinta de la versión de su plantilla entra, marcada", function()
+    local e = Catalogo.construir(fuenteConVariantes(
+        { { plantilla = "p-chaleco", stat = "ARM_Chaleco_Late", tipo = "Armor", base = "ARM_Chaleco", tipoBase = "Armor" } },
+        { ARM_Chaleco = "a", ARM_Chaleco_Late = "b" }))
+    igual(#e, 3, "entradas")
+    igual(e[1].stat .. "/" .. tostring(e[1].variante), "ARM_Chaleco/nil", "la de la plantilla va antes")
+    igual(e[2].stat .. "/" .. tostring(e[2].variante), "ARM_Chaleco_Late/true")
+    igual(e[2].plantilla, "p-chaleco", "comparte plantilla")
+    igual(e[2].nombre, "Chaleco", "y nombre")
+    igual(e[2].categoria .. "/" .. e[2].rareza, "Ropa y atuendos/Muy rara")
+    igual(e[1].id, "p-chaleco", "id de la normal")
+    igual(e[2].id, "p-chaleco|ARM_Chaleco_Late", "id propio: la plantilla ya no es única")
+    igual(#Catalogo.buscar(e, "variante"), 1, "«variante» las encuentra")
+    igual(#Catalogo.buscar(e, "arm_chaleco_late"), 1, "y su ID")
+end)
+
+prueba("una variante igual a la versión de su plantilla no entra", function()
+    local e = Catalogo.construir(fuenteConVariantes(
+        { { plantilla = "p-chaleco", stat = "ARM_Chaleco_B", tipo = "Armor", base = "ARM_Chaleco", tipoBase = "Armor" } },
+        { ARM_Chaleco = "a", ARM_Chaleco_B = "a" }))
+    igual(#e, 2, "sería una fila repetida")
+end)
+
+prueba("de dos variantes iguales de la misma plantilla queda una, siempre la misma", function()
+    local v = {
+        { plantilla = "p-chaleco", stat = "ARM_Chaleco_Z", tipo = "Armor", base = "ARM_Chaleco", tipoBase = "Armor" },
+        { plantilla = "p-chaleco", stat = "ARM_Chaleco_M", tipo = "Armor", base = "ARM_Chaleco", tipoBase = "Armor" },
+        { plantilla = "p-cimitarra", stat = "WPN_Cimitarra_M", tipo = "Weapon", base = "WPN_Cimitarra", tipoBase = "Weapon" },
+    }
+    local e = Catalogo.construir(fuenteConVariantes(v, { ARM_Chaleco = "a", ARM_Chaleco_Z = "b", ARM_Chaleco_M = "b", WPN_Cimitarra = "c", WPN_Cimitarra_M = "b" }))
+    igual(#e, 4, "dos normales y dos variantes")
+    igual(e[2].stat, "ARM_Chaleco_M", "la primera por orden de ID")
+    igual(e[4].stat, "WPN_Cimitarra_M", "la misma firma en otra plantilla sí entra")
+end)
+
+prueba("variantes que quedan fuera: ranura excluida, base abstracta, sin firma y sin nombre", function()
+    local v = {
+        { plantilla = "p-chaleco", stat = "ARM_Interior_2", tipo = "Armor", base = "ARM_Chaleco", tipoBase = "Armor" },
+        { plantilla = "p-chaleco", stat = "_ARM_Base", tipo = "Armor", base = "ARM_Chaleco", tipoBase = "Armor" },
+        { plantilla = "p-chaleco", stat = "ARM_Ilegible", tipo = "Armor", base = "ARM_Chaleco", tipoBase = "Armor" },
+        { plantilla = "p-sin-nombre", stat = "ARM_SinNombre", tipo = "Armor", base = "ARM_Otra", tipoBase = "Armor" },
+        { plantilla = "", stat = "ARM_SinPlantilla", tipo = "Armor", base = "ARM_Chaleco", tipoBase = "Armor" },
+    }
+    local e = Catalogo.construir(fuenteConVariantes(v, { ARM_Chaleco = "a", ARM_Interior_2 = "b", _ARM_Base = "c", ARM_SinNombre = "d", ARM_Otra = "e", ARM_SinPlantilla = "f" }))
+    igual(#e, 2, "ninguna entra")
+end)
+
+prueba("si la plantilla no es de arma ni de armadura, la variante entra sin comparar", function()
+    local e = Catalogo.construir(fuenteConVariantes(
+        { { plantilla = "p-concha", stat = "ARM_Anillo_Cangrejo", tipo = "Armor", base = "OBJ_Concha", tipoBase = nil } },
+        { ARM_Anillo_Cangrejo = "a", OBJ_Concha = "a" }))
+    igual(#e, 3, "entra")
+    igual(e[3].nombre .. "/" .. tostring(e[3].variante), "Concha/true")
+end)
+
+prueba("una variante con el mismo nombre y las mismas stats que una fila ya puesta no se repite", function()
+    -- Otra plantilla, con el mismo nombre, ya trae esas stats.
+    local e = Catalogo.construir(fuenteConVariantes(
+        { { plantilla = "p-chaleco-2", stat = "ARM_Chaleco", tipo = "Armor", base = "ARM_Otra", tipoBase = "Armor" } },
+        { ARM_Chaleco = "a", ARM_Otra = "b" },
+        { ["p-chaleco"] = "Chaleco", ["p-cimitarra"] = "Cimitarra", ["p-chaleco-2"] = "Chaleco" }))
+    igual(#e, 2, "ya se puede pedir")
+end)
+
+prueba("sin variantes en la fuente, el catálogo es el de siempre", function()
+    for _, e in ipairs(entradas) do
+        igual(e.variante, nil, "sin marca")
+        igual(e.id, e.plantilla, "el id es la plantilla")
+    end
+end)
+
 prueba("categoriasCon solo ofrece los tipos que tienen objetos", function()
     local tipos = Catalogo.categoriasCon(entradas)
     igual(table.concat(tipos, "|"), "Todo|Armas cuerpo a cuerpo|Armas a distancia|Armaduras|Escudos|Cascos|Anillos")

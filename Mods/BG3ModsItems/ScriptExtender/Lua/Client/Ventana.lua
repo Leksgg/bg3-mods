@@ -39,11 +39,22 @@ local function avisar(texto)
     end
 end
 
+-- El nombre en la lista. Una variante se llama igual que la versión de su
+-- plantilla, así que se marca para distinguirlas.
+local function nombreVisible(entrada)
+    if entrada.variante then
+        return entrada.nombre .. " (variante)"
+    end
+    return entrada.nombre
+end
+
 local function pedir(entrada)
     local cantidad = Catalogo.cantidadValida(ui.cantidad.Value[1])
     avisar("Pidiendo " .. entrada.nombre .. "...")
     Canal.Pedido:RequestToServer({
         plantilla = entrada.plantilla,
+        -- Solo las variantes se piden por sus stats.
+        stat = entrada.variante and entrada.stat or nil,
         cantidad = cantidad,
         destino = personajeControlado(),
     }, function(respuesta)
@@ -61,8 +72,11 @@ end
 local function ficha(elemento, entrada)
     local ok, err = pcall(function()
         local tooltip = elemento:Tooltip()
-        tooltip:AddText(entrada.nombre)
+        tooltip:AddText(nombreVisible(entrada))
         tooltip:AddText(entrada.categoria .. " - " .. entrada.rareza)
+        if entrada.variante then
+            tooltip:AddText("Otra versión del objeto con este nombre: mismo aspecto, otras estadísticas.").TextWrapPos = ANCHO_FICHA
+        end
         tooltip:AddSeparator()
         -- Lo que hace al equiparlo: daño o armadura, efectos, pasivas y conjuros.
         local efectos = entrada.efectos or {}
@@ -150,10 +164,10 @@ local function refrescar()
                 ficha(imagen, entrada)
             end
         end
-        ficha(fila:AddCell():AddText(entrada.nombre), entrada)
+        ficha(fila:AddCell():AddText(nombreVisible(entrada)), entrada)
         fila:AddCell():AddText(entrada.categoria)
         fila:AddCell():AddText(entrada.rareza)
-        local boton = fila:AddCell():AddButton("Dar##" .. entrada.plantilla)
+        local boton = fila:AddCell():AddButton("Dar##" .. entrada.id)
         boton.OnClick = function()
             pedir(entrada)
         end
