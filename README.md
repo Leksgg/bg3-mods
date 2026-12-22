@@ -26,7 +26,7 @@ La documentación del proyecto (estado, decisiones, pendientes) está en el vaul
 
 - **Qué cubre:** pruebas de habilidad (también las de diálogo y las pasivas), pruebas de característica, tiradas de salvación y tiradas de ataque. Los ataques que aciertan son críticos. La iniciativa y el daño no cambian.
 - **A quién:** a todos los personajes del grupo, también a los que entren después. A quien sale del grupo se le quita.
-- **Activar y desactivar:** nace activo. Ctrl + Shift + la letra «d» lo apaga o lo enciende para todo el grupo, y un aviso en pantalla dice cómo ha quedado. El estado se guarda con la partida. También vale, en la consola del servidor de Script Extender, `!dado off`, `!dado on` y `!dado`.
+- **Activar y desactivar:** nace activo. Ctrl + Shift + la letra «d» lo apaga o lo enciende para todo el grupo, y un aviso en pantalla dice cómo ha quedado durante unos segundos. El mismo aviso sale al entrar en la partida. El estado se guarda con la partida. También vale, en la consola del servidor de Script Extender, `!dado off`, `!dado on` y `!dado`.
 - **Antes de desinstalarlo:** desactívalo y guarda. Los efectos se guardan con la partida, así que quitar el mod sin desactivarlo los deja puestos para siempre.
 
 ## Estructura
