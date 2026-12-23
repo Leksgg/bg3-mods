@@ -6,8 +6,6 @@ Tres mods de Script Extender para Baldur's Gate 3, independientes entre sí:
 - **BG3DadoTrucado (dado trucado):** mientras está activo, las tiradas de todo tu grupo salen siempre 20 y los ataques que aciertan son críticos.
 - **BG3PasoLigero (paso ligero):** mientras está activo, tu grupo corre más rápido fuera de combate. El movimiento en combate no cambia.
 
-La documentación del proyecto (estado, decisiones, pendientes) está en el vault LksVault, en `02 Proyectos/BG3 Mods Items/`.
-
 ## Requisitos
 
 - Script Extender con API v33 o superior:
