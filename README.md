@@ -1,6 +1,6 @@
 # BG3 Mods
 
-Cuatro mods de Script Extender para Baldur's Gate 3. Son independientes entre sí: instalas solo los que quieras.
+Cinco mods de Script Extender para Baldur's Gate 3. Son independientes entre sí: instalas solo los que quieras.
 
 | Mod | Qué hace | Atajo | Estado |
 | --- | --- | --- | --- |
@@ -8,6 +8,7 @@ Cuatro mods de Script Extender para Baldur's Gate 3. Son independientes entre s�
 | **BG3DadoTrucado** (dado trucado) | Las tiradas de todo tu grupo salen siempre 20 y los ataques que aciertan son críticos | Ctrl + Shift + la letra «d» | Probado en el juego |
 | **BG3PasoLigero** (paso ligero) | Tu grupo corre al doble de velocidad fuera de combate | Ctrl + Shift + la letra «v» | Probado en el juego |
 | **BG3Reunion** (reunión) | Trae a todo tu grupo a tu lado, o te lleva con tu grupo enlazado al punto del cursor | Ctrl + Shift + la letra «r» y Ctrl + Shift + la letra «t» | Sin probar en el juego todavía |
+| **BG3BotinSorpresa** (botín sorpresa) | Cada enemigo que mata tu grupo puede soltar un arma, una armadura o una pieza de equipo al azar; cuanto más rara, menos probable | Ctrl + Shift + la letra «b» | Sin probar en el juego todavía |
 
 Todo se ha hecho y probado en la versión nativa de Linux con bg3le 0.4.8. En Windows no se ha probado.
 
@@ -25,7 +26,7 @@ Todavía no hay paquetes `.pak`. De momento los mods se instalan sueltos, en Lin
 ```sh
 git clone https://github.com/Leksgg/bg3-mods.git
 cd bg3-mods
-tools/instalar-local.sh                  # copia los cuatro mods
+tools/instalar-local.sh                  # copia los cinco mods
 tools/instalar-local.sh BG3PasoLigero    # o solo el que digas
 tools/instalar-local.sh --quitar         # los quita (también vale con un nombre)
 ```
@@ -70,6 +71,18 @@ Este mod está escrito y sus pruebas unitarias pasan, pero todavía no se ha pro
 - **Consola:** `!reunir` y `!saltar x y z` en la del servidor; `!punto` en la del cliente escribe en el registro qué punto da el juego para el cursor.
 - **Desinstalarlo:** no deja rastro en la partida.
 
+## Uso del botín sorpresa
+
+Este mod está escrito y sus pruebas unitarias pasan, pero todavía no se ha probado dentro del juego. Lo que sigue es lo que debe hacer.
+
+- **Cuándo cae algo:** cada vez que tu grupo mata a un personaje, hay un 25 % de que suelte un objeto. Cuenta el golpe de cualquiera del grupo y el de sus invocaciones. Las invocaciones enemigas y los objetos que se rompen no sueltan nada.
+- **Qué cae:** un arma, una armadura o una pieza de equipo de las que ya existen en el juego. De cada 100 objetos, unos 40 son comunes, 30 poco comunes, 18 raros, 9 muy raros y 3 legendarios. La ropa de campamento y los objetos de historia no caen.
+- **Jefes:** un enemigo que el juego marca como jefe suelta siempre, y de rareza «Rara» hacia arriba.
+- **A quién:** el objeto va al inventario del personaje que dio el golpe final (si fue una invocación, al de su dueño), con la notificación del juego y un aviso en pantalla que dice qué es y su rareza.
+- **Activar y desactivar:** nace activo. Ctrl + Shift + la letra «b» lo apaga o lo enciende, y un aviso en pantalla dice cómo ha quedado. El mismo aviso sale al entrar en la partida. El estado se guarda con la partida.
+- **Consola del servidor:** `!botin` dice cómo está; `!botin on` y `!botin off` lo encienden y lo apagan; `!botin 40` pone la probabilidad por enemigo (de 0 a 100) y la guarda con la partida; `!botin prueba` da un botín al anfitrión sin matar a nadie.
+- **Desinstalarlo:** los objetos que ya cayeron se quedan en el inventario; no deja nada más en la partida.
+
 ## Estructura
 
 ```text
@@ -113,12 +126,23 @@ Mods/BG3Reunion/
     Server/Viajar.lua              teletransporta con las órdenes del juego y atiende la consola
     Shared/Canal.lua               canal de red entre cliente y servidor
     Shared/Viaje.lua               lógica pura: quién viaja, cuándo se puede y a dónde
+Mods/BG3BotinSorpresa/
+  meta.lsx, ScriptExtender/Config.json
+  ScriptExtender/Lua/
+    BootstrapServer.lua            carga el botín
+    BootstrapClient.lua            carga el interruptor
+    Client/Interruptor.lua         el atajo de teclado y los avisos en pantalla
+    Server/Soltar.lua              escucha cada muerte, entrega el objeto y atiende el interruptor
+    Shared/Canal.lua               canales de red entre cliente y servidor
+    Shared/Fuente.lua              lee del juego stats, plantillas y nombres
+    Shared/Botin.lua               lógica pura: qué puede caer, a quién y con qué probabilidad
 tests/test_catalogo.lua            pruebas de Catalogo.lua sin el juego
 tests/test_efectos.lua             pruebas de Efectos.lua sin el juego
 tests/test_dado.lua                pruebas de Dado.lua sin el juego
 tests/test_tesoro.lua              pruebas de Tesoro.lua sin el juego
 tests/test_paso.lua                pruebas de Paso.lua sin el juego
 tests/test_viaje.lua               pruebas de Viaje.lua sin el juego
+tests/test_botin.lua               pruebas de Botin.lua sin el juego
 tools/instalar-local.sh            copia los mods sueltos a la carpeta de bg3le
 tools/bg3le-obs/                   arreglo para usar bg3le con obs-gamecapture
 ```
@@ -136,6 +160,7 @@ luajit tests/test_dado.lua         # pruebas unitarias del dado trucado
 luajit tests/test_tesoro.lua       # pruebas unitarias de la entrega por stats
 luajit tests/test_paso.lua         # pruebas unitarias del paso ligero
 luajit tests/test_viaje.lua        # pruebas unitarias de la reunión
+luajit tests/test_botin.lua        # pruebas unitarias del botín sorpresa
 tools/instalar-local.sh            # copia los mods a ~/.local/share/bg3le/mods/Mods/
 tools/instalar-local.sh --quitar   # los quita
 ```
@@ -157,7 +182,7 @@ Con bg3le 0.4.8, si el juego se lanza con `obs-gamecapture` y el Steam Overlay e
 
 ## Pendiente
 
-- Probar la reunión dentro del juego.
+- Probar la reunión y el botín sorpresa dentro del juego.
 - Empaquetar cada mod en un `.pak` (LSPK) y publicarlos como descarga.
 - Añadir la licencia.
 - Probar en Windows con bg3se.
