@@ -1,6 +1,7 @@
 -- Conecta el botín sorpresa con el juego: escucha cada muerte, decide si cae
 -- algo, lo mete en el inventario de quien mató y avisa a los clientes. También
--- atiende el interruptor (el atajo de teclado del cliente y el comando «botin»).
+-- atiende el interruptor y los ajustes (el atajo de teclado y el menú del
+-- cliente, y el comando «botin»).
 
 local Botin = Ext.Require("Shared/Botin.lua")
 local Fuente = Ext.Require("Shared/Fuente.lua")
@@ -48,14 +49,16 @@ local function leerReserva()
     return reserva
 end
 
+local function grupo()
+    local lista = {}
+    for _, fila in pairs(Osi.DB_Players:Get(nil)) do
+        lista[#lista + 1] = id(fila[1])
+    end
+    return lista
+end
+
 local botin = Botin.nuevo({
-    grupo = function()
-        local lista = {}
-        for _, fila in pairs(Osi.DB_Players:Get(nil)) do
-            lista[#lista + 1] = id(fila[1])
-        end
-        return lista
-    end,
+    grupo = grupo,
     esPersonaje = function(quien)
         return es(Osi.IsCharacter, quien)
     end,
@@ -93,18 +96,33 @@ local function protegido(que, fn, ...)
     return true, a
 end
 
--- El interruptor y la probabilidad se guardan con la partida.
+-- Los ajustes (interruptor, probabilidad, pesos por rareza y rareza mínima
+-- de los jefes) se guardan con la partida.
 local function leerAjustes()
     PersistentVars = PersistentVars or {}
-    if PersistentVars.activo == nil then
-        PersistentVars.activo = true
-    end
-    botin.activo = PersistentVars.activo
-    botin.probabilidad = Botin.probabilidadValida(PersistentVars.probabilidad) or Botin.PROBABILIDAD
+    botin.configurar(Botin.ajustes(PersistentVars))
 end
 
+-- Lo que recibe el cliente: los ajustes y cuántos objetos pueden caer.
 local function estado()
-    return { activo = botin.activo, probabilidad = botin.probabilidad }
+    local respuesta = Botin.estado(Botin.ajustes(PersistentVars))
+    local ok, leida = protegido("leer la reserva", leerReserva)
+    respuesta.reserva = ok and leida and leida.total or 0
+    return respuesta
+end
+
+-- A quién se le da el botín de prueba: al personaje que pide el cliente, si
+-- es del grupo; si no, al anfitrión.
+local function destinoDePrueba(pedido)
+    local quien = id(pedido)
+    if quien ~= nil then
+        for _, miembro in ipairs(grupo()) do
+            if miembro == quien then
+                return quien
+            end
+        end
+    end
+    return id(Osi.GetHostCharacter())
 end
 
 local function describir()
@@ -134,15 +152,32 @@ Ext.Osiris.RegisterListener("LevelGameplayStarted", 2, "after", function()
     Ext.Log.Print("BG3BotinSorpresa: " .. describir())
 end)
 
--- El atajo de teclado: «alternar» lo cambia; cualquier otra cosa solo pregunta.
+-- El atajo de teclado y el menú: «alternar» lo enciende o lo apaga, «poner»
+-- fija un ajuste, «prueba» da un botín sin matar a nadie; cualquier otra cosa
+-- solo pregunta.
 Canal.Interruptor:SetRequestHandler(function(datos)
     leerAjustes()
-    if datos and datos.accion == "alternar" then
+    local prueba = nil
+    if type(datos) == "table" and datos.accion == "alternar" then
         PersistentVars.activo = not botin.activo
         leerAjustes()
         Ext.Log.Print("BG3BotinSorpresa: " .. describir())
+    elseif type(datos) == "table" and datos.accion == "poner" then
+        if Botin.poner(PersistentVars, datos.clave, datos.valor) then
+            leerAjustes()
+            Ext.Log.Print(string.format("BG3BotinSorpresa: %s = %s", tostring(datos.clave), tostring(datos.valor)))
+        end
+    elseif type(datos) == "table" and datos.accion == "prueba" then
+        local ok, resultado = protegido("dar un botín de prueba", botin.prueba, destinoDePrueba(datos.personaje))
+        prueba = { dado = false }
+        if ok and resultado ~= nil and resultado.dado then
+            contar(resultado)
+            prueba = { dado = true, plantilla = resultado.plantilla, rareza = resultado.rareza }
+        end
     end
-    return estado()
+    local respuesta = estado()
+    respuesta.prueba = prueba
+    return respuesta
 end)
 
 -- En la consola del servidor:

@@ -439,6 +439,176 @@ prueba("nace activo y con la probabilidad de partida", function()
     igual(b.probabilidad, 25)
 end)
 
+prueba("un peso es un entero de 0 a 100", function()
+    igual(Botin.pesoValido(0), 0)
+    igual(Botin.pesoValido(40), 40)
+    igual(Botin.pesoValido(100), 100)
+    igual(Botin.pesoValido("18"), 18)
+    igual(Botin.pesoValido(-1), nil)
+    igual(Botin.pesoValido(101), nil)
+    igual(Botin.pesoValido(2.5), nil, "sin decimales")
+    igual(Botin.pesoValido(nil), nil)
+    igual(Botin.pesoValido("mucho"), nil)
+    igual(Botin.pesoValido(0 / 0), nil)
+end)
+
+prueba("una rareza es una de las cinco", function()
+    igual(Botin.rarezaValida("Common"), "Common")
+    igual(Botin.rarezaValida("Legendary"), "Legendary")
+    igual(Botin.rarezaValida("Rara"), nil, "el nombre visible no vale")
+    igual(Botin.rarezaValida(nil), nil)
+    igual(Botin.rarezaValida(3), nil)
+end)
+
+prueba("sin nada guardado, los ajustes son los de partida", function()
+    for _, guardado in ipairs({ {}, false, "nada" }) do
+        local a = Botin.ajustes(guardado)
+        igual(a.activo, true)
+        igual(a.probabilidad, 25)
+        igual(a.desdeJefe, "Rare")
+        igual(a.pesos.Common, 40)
+        igual(a.pesos.Uncommon, 30)
+        igual(a.pesos.Rare, 18)
+        igual(a.pesos.VeryRare, 9)
+        igual(a.pesos.Legendary, 3)
+    end
+    igual(Botin.ajustes(nil).activo, true)
+end)
+
+prueba("los ajustes guardados se respetan y lo que no vale vuelve al valor de partida", function()
+    local a = Botin.ajustes({
+        activo = false,
+        probabilidad = 60,
+        desdeJefe = "Legendary",
+        pesos = { Common = 0, Rare = 50, VeryRare = "muchos", Legendary = 500 },
+    })
+    igual(a.activo, false)
+    igual(a.probabilidad, 60)
+    igual(a.desdeJefe, "Legendary")
+    igual(a.pesos.Common, 0, "el cero vale")
+    igual(a.pesos.Uncommon, 30, "el que falta")
+    igual(a.pesos.Rare, 50)
+    igual(a.pesos.VeryRare, 9, "el que no es un número")
+    igual(a.pesos.Legendary, 3, "el que se pasa")
+    local b = Botin.ajustes({ probabilidad = 300, desdeJefe = "Mítica", pesos = "ninguno" })
+    igual(b.probabilidad, 25)
+    igual(b.desdeJefe, "Rare")
+    igual(b.pesos.Common, 40)
+end)
+
+prueba("los ajustes no tocan los valores de partida", function()
+    local a = Botin.ajustes({})
+    a.pesos.Common = 99
+    igual(Botin.PESOS.Common, 40)
+    igual(Botin.ajustes({}).pesos.Common, 40)
+end)
+
+prueba("poner cambia un ajuste en lo guardado", function()
+    local g = {}
+    igual(Botin.poner(g, "activo", false), true)
+    igual(g.activo, false)
+    igual(Botin.poner(g, "probabilidad", 80), true)
+    igual(g.probabilidad, 80)
+    igual(Botin.poner(g, "desdeJefe", "VeryRare"), true)
+    igual(g.desdeJefe, "VeryRare")
+    igual(Botin.poner(g, "peso_Legendary", 50), true)
+    igual(g.pesos.Legendary, 50)
+    igual(g.pesos.Common, 40, "se guardan los cinco")
+    igual(g.pesos.VeryRare, 9)
+    igual(Botin.poner(g, "peso_Common", 0), true)
+    igual(g.pesos.Common, 0)
+    igual(g.pesos.Legendary, 50, "sin perder el anterior")
+end)
+
+prueba("poner no acepta valores ni claves que no valen", function()
+    local g = { activo = true, probabilidad = 25 }
+    igual(Botin.poner(g, "activo", "no"), false)
+    igual(Botin.poner(g, "activo", nil), false)
+    igual(g.activo, true)
+    igual(Botin.poner(g, "probabilidad", 101), false)
+    igual(Botin.poner(g, "probabilidad", "mucha"), false)
+    igual(g.probabilidad, 25)
+    igual(Botin.poner(g, "desdeJefe", "Mítica"), false)
+    igual(g.desdeJefe, nil)
+    igual(Botin.poner(g, "peso_Common", 2.5), false)
+    igual(Botin.poner(g, "peso_Common", 101), false)
+    igual(Botin.poner(g, "peso_Mitica", 10), false)
+    igual(Botin.poner(g, "peso_", 10), false)
+    igual(Botin.poner(g, "xpeso_Common", 10), false, "la clave entera, no un trozo")
+    igual(g.pesos, nil, "nada guardado")
+    igual(Botin.poner(g, "otraCosa", 1), false)
+    igual(Botin.poner(g, nil, 1), false)
+    igual(Botin.poner(g, 7, 1), false)
+    igual(Botin.poner(nil, "activo", true), false)
+end)
+
+prueba("el estado que recibe el menú es plano y usa las claves de poner", function()
+    local e = Botin.estado(Botin.ajustes({ activo = false, probabilidad = 60, pesos = { Rare = 50 }, desdeJefe = "VeryRare" }))
+    igual(e.activo, false)
+    igual(e.probabilidad, 60)
+    igual(e.desdeJefe, "VeryRare")
+    igual(e.peso_Common, 40)
+    igual(e.peso_Uncommon, 30)
+    igual(e.peso_Rare, 50)
+    igual(e.peso_VeryRare, 9)
+    igual(e.peso_Legendary, 3)
+    igual(e.pesos, nil, "sin tablas dentro")
+    -- Lo que sale del estado vuelve a entrar por poner.
+    local g = {}
+    for clave, valor in pairs(e) do
+        igual(Botin.poner(g, clave, valor), true, clave)
+    end
+    igual(Botin.estado(Botin.ajustes(g)).peso_Rare, 50)
+end)
+
+prueba("con pesos propios, la rareza se elige con ellos", function()
+    local soloLegendarias = { Common = 0, Uncommon = 0, Rare = 0, VeryRare = 0, Legendary = 1 }
+    igual(Botin.elegir(reservaCompleta(), dado(0, 0), nil, soloLegendarias).rareza, "Legendary")
+    igual(Botin.elegir(reservaCompleta(), dado(0.99, 0), nil, soloLegendarias).rareza, "Legendary")
+    -- Mitad y mitad entre la más común y la más rara.
+    local mitades = { Common = 50, Uncommon = 0, Rare = 0, VeryRare = 0, Legendary = 50 }
+    igual(Botin.elegir(reservaCompleta(), dado(0.49, 0), nil, mitades).rareza, "Common")
+    igual(Botin.elegir(reservaCompleta(), dado(0.5, 0), nil, mitades).rareza, "Legendary")
+end)
+
+prueba("una rareza con peso cero no cae; con todos a cero no cae nada", function()
+    local sinComunes = { Common = 0, Uncommon = 30, Rare = 18, VeryRare = 9, Legendary = 3 }
+    igual(Botin.elegir(reservaCompleta(), dado(0, 0), nil, sinComunes).rareza, "Uncommon")
+    local ceros = { Common = 0, Uncommon = 0, Rare = 0, VeryRare = 0, Legendary = 0 }
+    igual(Botin.elegir(reservaCompleta(), dado(0, 0), nil, ceros), nil)
+    -- Un peso que falta o no vale cuenta como cero.
+    igual(Botin.elegir(reservaCompleta(), dado(0, 0), nil, { Rare = 5, Common = "mucho" }).rareza, "Rare")
+    -- Para un jefe solo cuentan los pesos desde su rareza.
+    local soloComunes = { Common = 100, Uncommon = 0, Rare = 0, VeryRare = 0, Legendary = 0 }
+    igual(Botin.elegir(reservaCompleta(), dado(0, 0), "Rare", soloComunes), nil)
+end)
+
+prueba("el mod configurado usa sus pesos y la rareza mínima de jefe", function()
+    local j = juegoFalso({ jefes = { ogro = true }, azar = dado(0, 0) })
+    local b = Botin.nuevo(j)
+    b.configurar(Botin.ajustes({ desdeJefe = "Legendary" }))
+    local r = b.muerte("ogro", nil, "ana")
+    igual(r.dado, true)
+    igual(r.rareza, "Legendary", "el jefe, desde legendaria")
+
+    local k = juegoFalso({ azar = dado(0, 0, 0) })
+    local c = Botin.nuevo(k)
+    c.configurar(Botin.ajustes({ probabilidad = 100, pesos = { Common = 0, Uncommon = 0 } }))
+    igual(c.probabilidad, 100)
+    igual(c.muerte("goblin", nil, "ana").rareza, "Rare", "sin comunes ni poco comunes")
+    c.configurar(Botin.ajustes({ activo = false }))
+    igual(c.muerte("goblin2", nil, "ana").motivo, "apagado")
+end)
+
+prueba("sin configurar, el mod usa los valores de partida", function()
+    local b = Botin.nuevo(juegoFalso())
+    igual(b.desdeJefe, "Rare")
+    igual(b.pesos.Common, 40)
+    igual(b.pesos.Legendary, 3)
+    b.pesos.Common = 1
+    igual(Botin.PESOS.Common, 40, "sus pesos son una copia")
+end)
+
 print(string.format("%d pruebas pasadas, %d fallidas", pasadas, fallos))
 if fallos > 0 then
     os.exit(1)

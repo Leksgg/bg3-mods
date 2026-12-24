@@ -63,24 +63,28 @@ local function protegido(que, fn, ...)
     return ok, a, b
 end
 
--- El interruptor se guarda con la partida. Sin valor guardado, activo.
+-- El interruptor y la velocidad se guardan con la partida. Sin valor
+-- guardado: activo y con la velocidad de partida.
 local function leerInterruptor()
     PersistentVars = PersistentVars or {}
     if PersistentVars.activo == nil then
         PersistentVars.activo = true
     end
     paso.activo = PersistentVars.activo
+    paso.factor = Paso.factorValido(PersistentVars.factor) or Paso.FACTOR
 end
 
--- Deja al grupo como diga el interruptor. Solo escribe en el registro si se
--- pide o si hubo que cambiar a alguien, para no llenarlo con el repaso.
+-- Deja al grupo como digan el interruptor y la velocidad. Solo escribe en el
+-- registro si se pide o si hubo que cambiar a alguien, para no llenarlo con
+-- el repaso. Devuelve cuántos corren a paso ligero.
 local function repasar(contar)
     leerInterruptor()
     local ok, rapidos, cambiados = protegido("repasar el grupo", paso.repasar)
     if ok and (contar or cambiados > 0) then
-        Ext.Log.Print(string.format("BG3PasoLigero: %s; %d personaje(s) a paso ligero, %d cambiado(s) ahora",
-            paso.activo and "activo" or "desactivado", rapidos, cambiados))
+        Ext.Log.Print(string.format("BG3PasoLigero: %s, %s; %d personaje(s) a paso ligero, %d cambiado(s) ahora",
+            paso.activo and "activo" or "desactivado", Paso.textoFactor(paso.factor), rapidos, cambiados))
     end
+    return ok and rapidos or 0
 end
 
 local function cambiar(valor)
@@ -116,13 +120,22 @@ Ext.Osiris.RegisterListener("CharacterLeftParty", 1, "after", function(personaje
     protegido("quitar el paso ligero a quien sale", paso.sale, id(personaje))
 end)
 
--- El atajo de teclado: «alternar» lo cambia; cualquier otra cosa solo pregunta.
+-- El atajo de teclado y el menú: «alternar» lo cambia, «poner» fija un
+-- ajuste («activo» o «factor»); cualquier otra cosa solo pregunta.
 Canal.Interruptor:SetRequestHandler(function(datos)
     leerInterruptor()
-    if datos and datos.accion == "alternar" then
+    if type(datos) == "table" and datos.accion == "alternar" then
         cambiar(not paso.activo)
+    elseif type(datos) == "table" and datos.accion == "poner" then
+        if datos.clave == "activo" and type(datos.valor) == "boolean" then
+            cambiar(datos.valor)
+        elseif datos.clave == "factor" and Paso.factorValido(datos.valor) ~= nil then
+            PersistentVars.factor = Paso.factorValido(datos.valor)
+            repasar(true)
+        end
     end
-    return { activo = paso.activo }
+    local rapidos = repasar(false)
+    return { activo = paso.activo, factor = paso.factor, rapidos = rapidos }
 end)
 
 -- «!paso on», «!paso off» o «!paso» para ver el estado, en la consola del servidor.

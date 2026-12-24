@@ -1,16 +1,19 @@
 # BG3 Mods
 
-Cinco mods de Script Extender para Baldur's Gate 3. Son independientes entre sí: instalas solo los que quieras.
+Seis mods de Script Extender para Baldur's Gate 3: cinco que cambian el juego y un menú común para ver y ajustar los otros cinco. Son independientes entre sí: instalas solo los que quieras.
 
 | Mod | Qué hace | Atajo | Estado |
 | --- | --- | --- | --- |
+| **BG3Menu** (menú de mods) | Una ventana con una sección por mod: cómo está cada uno, su atajo y sus ajustes | Ctrl + Shift + la letra «m» | Sin probar en el juego todavía |
 | **BG3ModsItems** (objetos a pedido) | Una ventana dentro del juego para buscar cualquier arma, armadura o pieza de equipo que ya exista y añadirla a tu inventario | Ctrl + Shift + la letra «o» | Probado en el juego |
 | **BG3DadoTrucado** (dado trucado) | Las tiradas de todo tu grupo salen siempre 20 y los ataques que aciertan son críticos | Ctrl + Shift + la letra «d» | Probado en el juego |
-| **BG3PasoLigero** (paso ligero) | Tu grupo corre al doble de velocidad fuera de combate | Ctrl + Shift + la letra «v» | Probado en el juego |
+| **BG3PasoLigero** (paso ligero) | Tu grupo corre más rápido fuera de combate: al doble, o a la velocidad que elijas en el menú | Ctrl + Shift + la letra «v» | Probado en el juego |
 | **BG3Reunion** (reunión) | Trae a todo tu grupo a tu lado, o te lleva con tu grupo enlazado al punto del cursor | Ctrl + Shift + la letra «r» y Ctrl + Shift + la letra «t» | Sin probar en el juego todavía |
 | **BG3BotinSorpresa** (botín sorpresa) | Cada enemigo que mata tu grupo puede soltar un arma, una armadura o una pieza de equipo al azar; cuanto más rara, menos probable | Ctrl + Shift + la letra «b» | Sin probar en el juego todavía |
 
 Todo se ha hecho y probado en la versión nativa de Linux con bg3le 0.4.8. En Windows no se ha probado.
+
+Para jugar no hace falta ninguna consola: todo se maneja con los atajos y con el menú. Los comandos que empiezan por `!` son de la consola de Script Extender, que es una herramienta aparte del juego (en bg3le, el programa de terminal `bg3lua`), y están pensados para desarrollar y diagnosticar.
 
 ## Requisitos
 
@@ -26,7 +29,7 @@ Todavía no hay paquetes `.pak`. De momento los mods se instalan sueltos, en Lin
 ```sh
 git clone https://github.com/Leksgg/bg3-mods.git
 cd bg3-mods
-tools/instalar-local.sh                  # copia los cinco mods
+tools/instalar-local.sh                  # copia los seis mods
 tools/instalar-local.sh BG3PasoLigero    # o solo el que digas
 tools/instalar-local.sh --quitar         # los quita (también vale con un nombre)
 ```
@@ -34,6 +37,26 @@ tools/instalar-local.sh --quitar         # los quita (también vale con un nombr
 Después abre el juego y carga una partida. bg3le carga los mods sueltos de `~/.local/share/bg3le/mods/Mods/` sin que haga falta añadirlos al orden de carga.
 
 Antes de quitar el dado trucado, desactívalo en la partida y guarda: sus efectos se guardan con ella.
+
+## Uso del menú de mods
+
+Este mod está escrito y sus pruebas pasan, pero todavía no se ha probado dentro del juego. Lo que sigue es lo que debe hacer.
+
+- **Abrir o cerrar:** Ctrl + Shift + la letra «m».
+- **Qué enseña:** una sección por cada mod instalado, con lo que hace, su atajo, cómo está ahora y sus ajustes. Al abrirse pregunta el estado al juego; el botón «Actualizar» lo vuelve a preguntar (por ejemplo, si has usado el atajo de un mod con el menú abierto).
+- **Ajustes de cada mod:**
+
+  | Mod | Qué se puede cambiar |
+  | --- | --- |
+  | Objetos a pedido | Nada: un botón abre su ventana |
+  | Dado trucado | Activo o no |
+  | Paso ligero | Activo o no, y la velocidad: 1,25, 1,5, 1,75, 2, 2,5 o 3 veces la normal |
+  | Reunión | Nada: un botón reúne al grupo. El salto al cursor solo va con su atajo, porque necesita el cursor sobre el suelo |
+  | Botín sorpresa | Activo o no, la probabilidad por enemigo (de 0 a 100), el peso de cada rareza (de 0 a 100; con 0 no cae) y la rareza mínima de los jefes. Un botón da un botín de prueba |
+
+- **Dónde se guarda:** cada cambio se aplica al momento y se guarda con la partida. Otra partida tiene sus propios ajustes.
+- **Sin el menú:** los demás mods funcionan igual, con sus atajos y sus valores de partida. Y el menú solo enseña los mods que estén instalados.
+- **Desinstalarlo:** no deja rastro en la partida. Los ajustes que cambiaste se quedan guardados en cada mod.
 
 ## Uso de los objetos a pedido
 
@@ -55,7 +78,7 @@ Antes de quitar el dado trucado, desactívalo en la partida y guarda: sus efecto
 
 ## Uso del paso ligero
 
-- **Qué cambia:** la velocidad a la que corren los personajes del grupo fuera de combate: de 3,75 a 7,5 metros por segundo (el doble).
+- **Qué cambia:** la velocidad a la que corren los personajes del grupo fuera de combate: de 3,75 a 7,5 metros por segundo (el doble). En el menú de mods se puede elegir otra: 1,25, 1,5, 1,75, 2, 2,5 o 3 veces la normal. La velocidad elegida se guarda con la partida.
 - **Qué no cambia:** el combate. Ahí el juego mueve a los personajes con otra velocidad, y lo que pueden andar en un turno depende de su movimiento, que el mod no toca. Tampoco cambian andar ni el sigilo.
 - **A quién:** a todos los personajes del grupo, también a los que entren después. A quien sale del grupo se le devuelve su velocidad. Las invocaciones y los familiares no están incluidos. Un personaje cuya plantilla no corre a la velocidad normal (una forma animal, por ejemplo) se deja como está.
 - **Activar y desactivar:** nace activo. Ctrl + Shift + la letra «v» lo apaga o lo enciende para todo el grupo, y un aviso en pantalla dice cómo ha quedado durante unos segundos. El mismo aviso sale al entrar en la partida. El estado se guarda con la partida. También vale, en la consola del servidor de Script Extender, `!paso off`, `!paso on` y `!paso`.
@@ -77,6 +100,7 @@ Este mod está escrito y sus pruebas unitarias pasan, pero todavía no se ha pro
 
 - **Cuándo cae algo:** cada vez que tu grupo mata a un personaje, hay un 25 % de que suelte un objeto. Cuenta el golpe de cualquiera del grupo y el de sus invocaciones. Las invocaciones enemigas y los objetos que se rompen no sueltan nada.
 - **Qué cae:** un arma, una armadura o una pieza de equipo de las que ya existen en el juego. De cada 100 objetos, unos 40 son comunes, 30 poco comunes, 18 raros, 9 muy raros y 3 legendarios. La ropa de campamento y los objetos de historia no caen.
+- **Ajustes:** en el menú de mods se cambian la probabilidad por enemigo, el peso de cada rareza y la rareza mínima de los jefes, y hay un botón que da un botín de prueba. Se guardan con la partida.
 - **Jefes:** un enemigo que el juego marca como jefe suelta siempre, y de rareza «Rara» hacia arriba.
 - **A quién:** el objeto va al inventario del personaje que dio el golpe final (si fue una invocación, al de su dueño), con la notificación del juego y un aviso en pantalla que dice qué es y su rareza.
 - **Activar y desactivar:** nace activo. Ctrl + Shift + la letra «b» lo apaga o lo enciende, y un aviso en pantalla dice cómo ha quedado. El mismo aviso sale al entrar en la partida. El estado se guarda con la partida.
@@ -86,13 +110,19 @@ Este mod está escrito y sus pruebas unitarias pasan, pero todavía no se ha pro
 ## Estructura
 
 ```text
+Mods/BG3Menu/
+  meta.lsx, ScriptExtender/Config.json
+  ScriptExtender/Lua/
+    BootstrapClient.lua            carga el menú (este mod solo tiene lado de cliente)
+    Client/Ventana.lua             la ventana, su atajo y los controles de cada sección
+    Shared/Registro.lua            lógica pura: qué secciones hay, si valen y cómo se leen sus controles
 Mods/BG3ModsItems/
   meta.lsx                         identidad del mod (UUID, versión)
   ScriptExtender/Config.json       versión de SE pedida y tabla del mod
   ScriptExtender/Lua/
     BootstrapClient.lua            carga la ventana
     BootstrapServer.lua            carga la entrega
-    Client/Ventana.lua             ventana IMGUI, atajo y comando de consola
+    Client/Ventana.lua             ventana IMGUI, atajo, comando de consola y su sección del menú
     Server/Entrega.lua             valida el pedido y entrega: TemplateAddTo, o tabla de tesoro si es una variante
     Shared/Catalogo.lua            lógica pura: clasificar, buscar, limpiar descripciones, acotar cantidad
     Shared/Fuente.lua              lee del juego stats, plantillas, textos e iconos
@@ -105,6 +135,7 @@ Mods/BG3DadoTrucado/
     BootstrapServer.lua            carga el dado
     BootstrapClient.lua            carga el interruptor
     Client/Interruptor.lua         el atajo de teclado y el aviso en pantalla
+    Client/Menu.lua                su sección del menú de mods
     Server/Trucar.lua              aplica los efectos al grupo y atiende el interruptor
     Shared/Canal.lua               canal de red entre cliente y servidor
     Shared/Dado.lua                lógica pura: qué efectos, a quién y cuándo
@@ -114,7 +145,8 @@ Mods/BG3PasoLigero/
     BootstrapServer.lua            carga el paso ligero
     BootstrapClient.lua            carga el interruptor
     Client/Interruptor.lua         el atajo de teclado y el aviso en pantalla
-    Server/Correr.lua              cambia la velocidad de carrera del grupo y atiende el interruptor
+    Client/Menu.lua                su sección del menú de mods
+    Server/Correr.lua              cambia la velocidad de carrera del grupo y atiende el interruptor y la velocidad elegida
     Shared/Canal.lua               canal de red entre cliente y servidor
     Shared/Paso.lua                lógica pura: a quién se le cambia la carrera y cuándo se devuelve
 Mods/BG3Reunion/
@@ -122,7 +154,7 @@ Mods/BG3Reunion/
   ScriptExtender/Lua/
     BootstrapServer.lua            carga los viajes
     BootstrapClient.lua            carga los atajos
-    Client/Atajos.lua              los dos atajos, el punto del cursor y el aviso en pantalla
+    Client/Atajos.lua              los dos atajos, el punto del cursor, el aviso en pantalla y su sección del menú
     Server/Viajar.lua              teletransporta con las órdenes del juego y atiende la consola
     Shared/Canal.lua               canal de red entre cliente y servidor
     Shared/Viaje.lua               lógica pura: quién viaja, cuándo se puede y a dónde
@@ -132,10 +164,11 @@ Mods/BG3BotinSorpresa/
     BootstrapServer.lua            carga el botín
     BootstrapClient.lua            carga el interruptor
     Client/Interruptor.lua         el atajo de teclado y los avisos en pantalla
-    Server/Soltar.lua              escucha cada muerte, entrega el objeto y atiende el interruptor
+    Client/Menu.lua                su sección del menú de mods
+    Server/Soltar.lua              escucha cada muerte, entrega el objeto y atiende el interruptor y los ajustes
     Shared/Canal.lua               canales de red entre cliente y servidor
     Shared/Fuente.lua              lee del juego stats, plantillas y nombres
-    Shared/Botin.lua               lógica pura: qué puede caer, a quién y con qué probabilidad
+    Shared/Botin.lua               lógica pura: qué puede caer, a quién, con qué probabilidad y con qué ajustes
 tests/test_catalogo.lua            pruebas de Catalogo.lua sin el juego
 tests/test_efectos.lua             pruebas de Efectos.lua sin el juego
 tests/test_dado.lua                pruebas de Dado.lua sin el juego
@@ -143,9 +176,15 @@ tests/test_tesoro.lua              pruebas de Tesoro.lua sin el juego
 tests/test_paso.lua                pruebas de Paso.lua sin el juego
 tests/test_viaje.lua               pruebas de Viaje.lua sin el juego
 tests/test_botin.lua               pruebas de Botin.lua sin el juego
+tests/test_menu.lua                pruebas del menú: el registro, y el menú manejando los seis mods en un juego de mentira
+tests/juego_falso.lua              el juego de mentira: carga el Lua de los mods con un Script Extender falso
 tools/instalar-local.sh            copia los mods sueltos a la carpeta de bg3le
 tools/bg3le-obs/                   arreglo para usar bg3le con obs-gamecapture
 ```
+
+### Cómo sale un mod en el menú
+
+El menú no conoce a los demás mods. Cada mod deja en su lado de cliente una variable global `SeccionMenu` con su título, su atajo, sus controles y dos funciones (`leer` y `cambiar`) que hablan con su propio servidor. Script Extender guarda los globales de cada mod en `Mods.<ModTable>`, y el menú recorre esa tabla la primera vez que se abre. Por eso no importa el orden de carga ni hace falta declarar dependencias. El formato está descrito al principio de `Mods/BG3Menu/ScriptExtender/Lua/Shared/Registro.lua`.
 
 La entrega no se fía del cliente: el servidor solo acepta plantillas y variantes que estén en su propia lista de armas, armaduras y equipo, y solo entrega a un personaje del grupo. Si el personaje no es del grupo, el objeto va al anfitrión.
 
@@ -161,11 +200,12 @@ luajit tests/test_tesoro.lua       # pruebas unitarias de la entrega por stats
 luajit tests/test_paso.lua         # pruebas unitarias del paso ligero
 luajit tests/test_viaje.lua        # pruebas unitarias de la reunión
 luajit tests/test_botin.lua        # pruebas unitarias del botín sorpresa
+luajit tests/test_menu.lua         # pruebas del menú de mods, solo y con los seis mods cargados
 tools/instalar-local.sh            # copia los mods a ~/.local/share/bg3le/mods/Mods/
 tools/instalar-local.sh --quitar   # los quita
 ```
 
-Las pruebas cubren la lógica pura de cada mod (la carpeta `Shared/`) y no necesitan el juego ni conexión. Lo que toca el juego se prueba a mano dentro de él.
+Las pruebas cubren la lógica pura de cada mod (la carpeta `Shared/`) y no necesitan el juego ni conexión. Las del menú cargan además el Lua de cliente y de servidor de los seis mods en un juego de mentira (`tests/juego_falso.lua`) y manejan el menú de punta a punta; eso comprueba que el menú y cada mod se entienden, no que el Script Extender de verdad dibuje la ventana. Lo que toca el juego se prueba a mano dentro de él.
 
 El juego vuelve a leer el Lua de los mods al cargar una partida: tras cambiar un mod, basta con instalarlo de nuevo y cargar, sin reiniciar el juego. El registro de cada partida está en `~/.local/share/bg3le/logs/`.
 
@@ -182,7 +222,7 @@ Con bg3le 0.4.8, si el juego se lanza con `obs-gamecapture` y el Steam Overlay e
 
 ## Pendiente
 
-- Probar la reunión y el botín sorpresa dentro del juego.
+- Probar el menú de mods, la reunión y el botín sorpresa dentro del juego.
 - Empaquetar cada mod en un `.pak` (LSPK) y publicarlos como descarga.
 - Añadir la licencia.
 - Probar en Windows con bg3se.

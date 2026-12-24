@@ -61,15 +61,20 @@ local function cursor()
     return nil
 end
 
-local function pedir(datos)
+-- `listo`, si se da, recibe el mismo texto que sale en el aviso.
+local function pedir(datos, listo)
     datos.lider = personajeControlado()
     Canal.Viaje:RequestToServer(datos, function(respuesta)
-        avisar(Viaje.mensaje(respuesta))
+        local texto = Viaje.mensaje(respuesta)
+        avisar(texto)
+        if listo ~= nil then
+            listo(texto)
+        end
     end)
 end
 
-local function reunir()
-    pedir({ accion = "reunir" })
+local function reunir(listo)
+    pedir({ accion = "reunir" }, listo)
 end
 
 local function saltar()
@@ -123,3 +128,17 @@ Ext.RegisterConsoleCommand("punto", function()
         Ext.Log.Print("BG3Reunion: el salto no tiene punto")
     end
 end)
+
+-- La sección de la reunión en el menú de mods (BG3Menu, Ctrl + Shift + la
+-- letra «m»). El menú la encuentra por el nombre «SeccionMenu»; si ese mod no
+-- está instalado, esto no hace nada. El salto no tiene botón: necesita el
+-- cursor sobre el suelo, y al pulsar un botón el cursor está en la ventana.
+SeccionMenu = {
+    titulo = "Reunión",
+    orden = 40,
+    atajo = "Ctrl + Shift + letra r (reunir) y Ctrl + Shift + letra t (saltar al cursor)",
+    descripcion = "Trae a todo el grupo junto al personaje que controlas, o lleva a ese personaje y a su grupo enlazado al punto del cursor. En combate no se puede.",
+    controles = {
+        { tipo = "boton", nombre = "Reunir al grupo aquí", pulsar = reunir },
+    },
+}

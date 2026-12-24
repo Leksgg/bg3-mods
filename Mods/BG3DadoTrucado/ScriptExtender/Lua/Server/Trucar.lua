@@ -82,11 +82,16 @@ Ext.Osiris.RegisterListener("CharacterLeftParty", 1, "after", function(personaje
     protegido("quitar el dado a quien sale", dado.sale, personaje)
 end)
 
--- El atajo de teclado: «alternar» lo cambia; cualquier otra cosa solo pregunta.
+-- El atajo de teclado y el menú: «alternar» lo cambia, «poner» lo deja como
+-- se pida; cualquier otra cosa solo pregunta.
 Canal.Interruptor:SetRequestHandler(function(datos)
     leerInterruptor()
-    if datos and datos.accion == "alternar" then
+    if type(datos) == "table" and datos.accion == "alternar" then
         cambiar(not dado.activo)
+    elseif type(datos) == "table" and datos.accion == "poner" and datos.clave == "activo"
+        and type(datos.valor) == "boolean" and datos.valor ~= dado.activo then
+        -- Solo si cambia: volver a poner los efectos sin motivo los quita un instante.
+        cambiar(datos.valor)
     end
     return { activo = dado.activo }
 end)

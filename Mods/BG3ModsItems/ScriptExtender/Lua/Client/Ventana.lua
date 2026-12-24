@@ -255,3 +255,23 @@ end)
 Ext.RegisterConsoleCommand("objetos", function()
     alternar()
 end)
+
+-- La sección de los objetos en el menú de mods (BG3Menu, Ctrl + Shift + la
+-- letra «m»). El menú la encuentra por el nombre «SeccionMenu»; si ese mod no
+-- está instalado, esto no hace nada.
+SeccionMenu = {
+    titulo = "Objetos a pedido",
+    orden = 10,
+    atajo = "Ctrl + Shift + letra o (también vale el número cero)",
+    descripcion = "Una ventana para buscar cualquier arma, armadura o pieza de equipo del juego y añadirla al inventario.",
+    controles = {
+        {
+            tipo = "boton",
+            nombre = "Abrir o cerrar la ventana de objetos",
+            pulsar = function(listo)
+                alternar()
+                listo()
+            end,
+        },
+    },
+}

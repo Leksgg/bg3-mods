@@ -16,8 +16,9 @@
 -- No guarda la velocidad original de nadie: el Lua del mod se reinicia al
 -- cargar una partida y la plantilla podría seguir cambiada, y leerla entonces
 -- como «original» la subiría otra vez en cada carga. En su lugar solo conoce
--- dos valores: la carrera normal del juego y la rápida. Una plantilla con otra
--- velocidad (un animal, una criatura) no se toca.
+-- unos pocos valores: la carrera normal del juego y las rápidas que se pueden
+-- elegir (Paso.FACTORES). Una plantilla con otra velocidad (un animal, una
+-- criatura) no se toca.
 
 local Paso = {}
 
@@ -31,29 +32,97 @@ Paso.NORMAL = 3.75
 Paso.FACTOR = 2
 Paso.RAPIDA = Paso.NORMAL * Paso.FACTOR
 
+-- Las velocidades que se pueden elegir, como múltiplos de la normal. Es una
+-- lista cerrada a propósito: así el mod reconoce una plantilla que quedó
+-- rápida con otro ajuste (de otra partida, sin reiniciar el juego) y la puede
+-- cambiar o devolver a la normal.
+Paso.FACTORES = { 1.25, 1.5, 1.75, 2, 2.5, 3 }
+
 -- El juego guarda las velocidades con menos decimales que Lua.
 local function es(valor, referencia)
     return type(valor) == "number" and math.abs(valor - referencia) < 0.001
 end
 
-function Paso.nuevo(juego)
-    local p = { activo = true }
+-- Un factor escrito por el usuario: uno de la lista. nil si no vale.
+function Paso.factorValido(valor)
+    local n = tonumber(valor)
+    if n == nil then
+        return nil
+    end
+    for _, factor in ipairs(Paso.FACTORES) do
+        if es(n, factor) then
+            return factor
+        end
+    end
+    return nil
+end
 
-    -- Cambia la carrera del personaje solo si está en `de`. Devuelve si la cambió.
-    local function cambiar(personaje, de, a)
-        if es(juego.leer(personaje), de) then
-            juego.poner(personaje, a)
+-- La carrera rápida con ese factor; con uno que no vale, la de partida.
+function Paso.rapida(factor)
+    return Paso.NORMAL * (Paso.factorValido(factor) or Paso.FACTOR)
+end
+
+-- Un número como se enseña: con coma y sin ceros de más («7,5», «2»).
+local function decimal(n)
+    local texto = string.format("%.2f", n)
+    texto = string.gsub(texto, "0+$", "")
+    texto = string.gsub(texto, "%.$", "")
+    return (string.gsub(texto, "%.", ","))
+end
+
+-- El factor como se enseña en el menú: «x2 (7,5 m/s)». La velocidad, con un
+-- decimal y redondeada hacia arriba en el medio (5,625 es «5,6»; 11,25, «11,3»).
+function Paso.textoFactor(factor)
+    local valido = Paso.factorValido(factor) or Paso.FACTOR
+    local velocidad = math.floor(Paso.NORMAL * valido * 10 + 0.5) / 10
+    return string.format("x%s (%s m/s)", decimal(valido), decimal(velocidad))
+end
+
+function Paso.nuevo(juego)
+    local p = { activo = true, factor = Paso.FACTOR }
+
+    -- Si la velocidad es alguna de las rápidas que el mod sabe poner.
+    local function esRapida(valor)
+        for _, factor in ipairs(Paso.FACTORES) do
+            if es(valor, Paso.NORMAL * factor) then
+                return true
+            end
+        end
+        return false
+    end
+
+    -- Pone la rápida elegida a quien corre a la normal o a otra de las
+    -- rápidas. Devuelve si la cambió.
+    function p.aplicar(personaje)
+        local actual = juego.leer(personaje)
+        local destino = Paso.rapida(p.factor)
+        if es(actual, destino) then
+            return false
+        end
+        if es(actual, Paso.NORMAL) or esRapida(actual) then
+            juego.poner(personaje, destino)
             return true
         end
         return false
     end
 
-    function p.aplicar(personaje)
-        return cambiar(personaje, Paso.NORMAL, Paso.RAPIDA)
+    -- Devuelve a la normal a quien corre con cualquiera de las rápidas.
+    function p.retirar(personaje)
+        if esRapida(juego.leer(personaje)) then
+            juego.poner(personaje, Paso.NORMAL)
+            return true
+        end
+        return false
     end
 
-    function p.retirar(personaje)
-        return cambiar(personaje, Paso.RAPIDA, Paso.NORMAL)
+    -- Elige la velocidad. Devuelve si el factor vale; quien llama repasa después.
+    function p.ponerFactor(valor)
+        local factor = Paso.factorValido(valor)
+        if factor == nil then
+            return false
+        end
+        p.factor = factor
+        return true
     end
 
     -- Deja a todo el grupo como diga el interruptor. Se puede llamar las veces
@@ -71,7 +140,7 @@ function Paso.nuevo(juego)
             if cambiado then
                 cambiados = cambiados + 1
             end
-            if es(juego.leer(personaje), Paso.RAPIDA) then
+            if es(juego.leer(personaje), Paso.rapida(p.factor)) then
                 rapidos = rapidos + 1
             end
         end
