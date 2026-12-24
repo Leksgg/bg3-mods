@@ -1,6 +1,6 @@
 # BG3 Mods
 
-Seis mods de Script Extender para Baldur's Gate 3: cinco que cambian el juego y un menú común para ver y ajustar los otros cinco. Son independientes entre sí: instalas solo los que quieras.
+Siete mods de Script Extender para Baldur's Gate 3: seis que cambian el juego y un menú común para ver y ajustar los otros seis. Son independientes entre sí: instalas solo los que quieras.
 
 | Mod | Qué hace | Atajo | Estado |
 | --- | --- | --- | --- |
@@ -10,8 +10,11 @@ Seis mods de Script Extender para Baldur's Gate 3: cinco que cambian el juego y 
 | **BG3PasoLigero** (paso ligero) | Tu grupo corre más rápido fuera de combate: al doble, o a la velocidad que elijas en el menú | Ctrl + Shift + la letra «v» | Probado en el juego |
 | **BG3Reunion** (reunión) | Trae a todo tu grupo a tu lado, o te lleva con tu grupo enlazado al punto del cursor | Ctrl + Shift + la letra «r» y Ctrl + Shift + la letra «t» | Sin probar en el juego todavía |
 | **BG3BotinSorpresa** (botín sorpresa) | Cada enemigo que mata tu grupo puede soltar un arma, una armadura o una pieza de equipo al azar; cuanto más rara, menos probable | Ctrl + Shift + la letra «b» | Sin probar en el juego todavía |
+| **BG3Arena** (arena) | Invoca criaturas hostiles del juego junto a tu grupo, o en el punto del cursor, para pelear cuando quieras; después las retira | Ctrl + Shift + la letra «a» y Ctrl + Shift + la letra «e» | Sin probar en el juego todavía |
 
 Todo se ha hecho y probado en la versión nativa de Linux con bg3le 0.4.8. En Windows no se ha probado.
+
+Los cambios de cada entrega están en [CHANGELOG.md](CHANGELOG.md).
 
 Para jugar no hace falta ninguna consola: todo se maneja con los atajos y con el menú. Los comandos que empiezan por `!` son de la consola de Script Extender, que es una herramienta aparte del juego (en bg3le, el programa de terminal `bg3lua`), y están pensados para desarrollar y diagnosticar.
 
@@ -29,7 +32,7 @@ Todavía no hay paquetes `.pak`. De momento los mods se instalan sueltos, en Lin
 ```sh
 git clone https://github.com/Leksgg/bg3-mods.git
 cd bg3-mods
-tools/instalar-local.sh                  # copia los seis mods
+tools/instalar-local.sh                  # copia los siete mods
 tools/instalar-local.sh BG3PasoLigero    # o solo el que digas
 tools/instalar-local.sh --quitar         # los quita (también vale con un nombre)
 ```
@@ -53,6 +56,7 @@ Este mod está escrito y sus pruebas pasan, pero todavía no se ha probado dentr
   | Paso ligero | Activo o no, y la velocidad: 1,25, 1,5, 1,75, 2, 2,5 o 3 veces la normal |
   | Reunión | Nada: un botón reúne al grupo. El salto al cursor solo va con su atajo, porque necesita el cursor sobre el suelo |
   | Botín sorpresa | Activo o no, la probabilidad por enemigo (de 0 a 100), el peso de cada rareza (de 0 a 100; con 0 no cae) y la rareza mínima de los jefes. Un botón da un botín de prueba |
+  | Arena | La distancia a la que aparecen las criaturas (de 2 a 18 metros). Un botón abre su ventana y otro limpia la arena |
 
 - **Dónde se guarda:** cada cambio se aplica al momento y se guarda con la partida. Otra partida tiene sus propios ajustes.
 - **Sin el menú:** los demás mods funcionan igual, con sus atajos y sus valores de partida. Y el menú solo enseña los mods que estén instalados.
@@ -106,6 +110,22 @@ Este mod está escrito y sus pruebas unitarias pasan, pero todavía no se ha pro
 - **Activar y desactivar:** nace activo. Ctrl + Shift + la letra «b» lo apaga o lo enciende, y un aviso en pantalla dice cómo ha quedado. El mismo aviso sale al entrar en la partida. El estado se guarda con la partida.
 - **Consola del servidor:** `!botin` dice cómo está; `!botin on` y `!botin off` lo encienden y lo apagan; `!botin 40` pone la probabilidad por enemigo (de 0 a 100) y la guarda con la partida; `!botin prueba` da un botín al anfitrión sin matar a nadie.
 - **Desinstalarlo:** los objetos que ya cayeron se quedan en el inventario; no deja nada más en la partida.
+
+## Uso de la arena
+
+Este mod está escrito y sus pruebas pasan, pero todavía no se ha probado dentro del juego. Lo que sigue es lo que debe hacer.
+
+- **Cuidado en modo Honor:** las criaturas que invocas matan de verdad. Si tu grupo cae, la partida de Honor se pierde como con cualquier otro combate.
+- **Abrir o cerrar la ventana:** Ctrl + Shift + la letra «a».
+- **Qué puedes invocar:** cualquier criatura del juego que tenga nombre: enemigos, animales y personajes. La lista enseña el nombre y el nivel, va por páginas de 100 y se busca por nombre o por ID interno, sin importar tildes ni mayúsculas. Los personajes jugables no salen.
+- **Invocar:** elige la cantidad (de 1 a 10) y pulsa «Invocar» en la fila de la criatura. Aparecen a 6 metros de tu personaje, en corro si son varias, y son hostiles a todo tu grupo.
+- **En el punto del cursor:** apunta a un punto del suelo y pulsa Ctrl + Shift + la letra «e». Repite ahí la última invocación que hiciste desde la ventana, con la misma cantidad.
+- **Tope:** como mucho 30 criaturas de la arena vivas a la vez.
+- **Limpiar:** el botón «Limpiar la arena», en la ventana y en el menú de mods, retira del juego todas las criaturas invocadas, vivas o muertas.
+- **Ajustes:** en el menú de mods se cambia la distancia a la que aparecen, de 2 a 18 metros. Se guarda con la partida.
+- **Con el botín sorpresa:** las criaturas de la arena también pueden soltar botín al morir.
+- **Límites conocidos:** la hostilidad es entre cada criatura y los miembros de tu grupo en ese momento; no cambia la facción de nadie. Algunas plantillas del juego son figurantes de escenas y pueden no moverse ni pelear.
+- **Desinstalarlo:** limpia antes la arena. Las criaturas se crean como temporales, así que no deberían guardarse con la partida.
 
 ## Estructura
 
@@ -169,6 +189,16 @@ Mods/BG3BotinSorpresa/
     Shared/Canal.lua               canales de red entre cliente y servidor
     Shared/Fuente.lua              lee del juego stats, plantillas y nombres
     Shared/Botin.lua               lógica pura: qué puede caer, a quién, con qué probabilidad y con qué ajustes
+Mods/BG3Arena/
+  meta.lsx, ScriptExtender/Config.json
+  ScriptExtender/Lua/
+    BootstrapServer.lua            carga la arena
+    BootstrapClient.lua            carga la ventana
+    Client/Ventana.lua             la ventana, los dos atajos, el aviso en pantalla y su sección del menú
+    Server/Invocar.lua             crea las criaturas, las vuelve hostiles al grupo y las retira
+    Shared/Canal.lua               canal de red entre cliente y servidor
+    Shared/Fuente.lua              lee del juego las plantillas de personaje, con nombre, stats y nivel
+    Shared/Arena.lua               lógica pura: el catálogo, dónde aparecen, cuántas caben y qué se retira
 tests/test_catalogo.lua            pruebas de Catalogo.lua sin el juego
 tests/test_efectos.lua             pruebas de Efectos.lua sin el juego
 tests/test_dado.lua                pruebas de Dado.lua sin el juego
@@ -176,9 +206,12 @@ tests/test_tesoro.lua              pruebas de Tesoro.lua sin el juego
 tests/test_paso.lua                pruebas de Paso.lua sin el juego
 tests/test_viaje.lua               pruebas de Viaje.lua sin el juego
 tests/test_botin.lua               pruebas de Botin.lua sin el juego
-tests/test_menu.lua                pruebas del menú: el registro, y el menú manejando los seis mods en un juego de mentira
+tests/test_arena.lua               pruebas de Arena.lua, y de la arena entera en un juego de mentira
+tests/test_menu.lua                pruebas del menú: el registro, y el menú manejando los siete mods en un juego de mentira
+tests/test_sintaxis.lua            revisa que el Lua de los mods valga para el Lua 5.4 del juego
 tests/juego_falso.lua              el juego de mentira: carga el Lua de los mods con un Script Extender falso
 tools/instalar-local.sh            copia los mods sueltos a la carpeta de bg3le
+CHANGELOG.md                       cambios de cada entrega, por fecha
 tools/bg3le-obs/                   arreglo para usar bg3le con obs-gamecapture
 ```
 
@@ -200,12 +233,16 @@ luajit tests/test_tesoro.lua       # pruebas unitarias de la entrega por stats
 luajit tests/test_paso.lua         # pruebas unitarias del paso ligero
 luajit tests/test_viaje.lua        # pruebas unitarias de la reunión
 luajit tests/test_botin.lua        # pruebas unitarias del botín sorpresa
-luajit tests/test_menu.lua         # pruebas del menú de mods, solo y con los seis mods cargados
+luajit tests/test_arena.lua        # pruebas de la arena, sola y con el mod cargado
+luajit tests/test_menu.lua         # pruebas del menú de mods, solo y con los siete mods cargados
+luajit tests/test_sintaxis.lua     # que ningún archivo use algo que el Lua del juego no admite
 tools/instalar-local.sh            # copia los mods a ~/.local/share/bg3le/mods/Mods/
 tools/instalar-local.sh --quitar   # los quita
 ```
 
-Las pruebas cubren la lógica pura de cada mod (la carpeta `Shared/`) y no necesitan el juego ni conexión. Las del menú cargan además el Lua de cliente y de servidor de los seis mods en un juego de mentira (`tests/juego_falso.lua`) y manejan el menú de punta a punta; eso comprueba que el menú y cada mod se entienden, no que el Script Extender de verdad dibuje la ventana. Lo que toca el juego se prueba a mano dentro de él.
+Las pruebas cubren la lógica pura de cada mod (la carpeta `Shared/`) y no necesitan el juego ni conexión. Las del menú y las de la arena cargan además el Lua de cliente y de servidor de los mods en un juego de mentira (`tests/juego_falso.lua`) y manejan el menú de punta a punta; eso comprueba que el menú y cada mod se entienden, no que el Script Extender de verdad dibuje la ventana. Lo que toca el juego se prueba a mano dentro de él.
+
+Las pruebas corren con LuaJIT, pero el Script Extender usa Lua 5.4, que no admite tildes ni «ñ» en los nombres de variables y funciones, ni algunas funciones antiguas. `tests/test_sintaxis.lua` revisa eso en todos los archivos de `Mods/`.
 
 El juego vuelve a leer el Lua de los mods al cargar una partida: tras cambiar un mod, basta con instalarlo de nuevo y cargar, sin reiniciar el juego. El registro de cada partida está en `~/.local/share/bg3le/logs/`.
 
@@ -222,7 +259,7 @@ Con bg3le 0.4.8, si el juego se lanza con `obs-gamecapture` y el Steam Overlay e
 
 ## Pendiente
 
-- Probar el menú de mods, la reunión y el botín sorpresa dentro del juego.
+- Probar el menú de mods, la reunión, el botín sorpresa y la arena dentro del juego.
 - Empaquetar cada mod en un `.pak` (LSPK) y publicarlos como descarga.
 - Añadir la licencia.
 - Probar en Windows con bg3se.

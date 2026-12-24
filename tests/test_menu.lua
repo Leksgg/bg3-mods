@@ -219,12 +219,25 @@ local function fuenteDeBotin()
     }
 end
 
-local MODS = { "BG3BotinSorpresa", "BG3DadoTrucado", "BG3Menu", "BG3ModsItems", "BG3PasoLigero", "BG3Reunion" }
+-- Lo que la arena leería del juego.
+local function fuenteDeArena()
+    return {
+        criaturas = function()
+            return { { plantilla = "p-goblin", nombre = "Goblin guerrero", stat = "Goblin_Melee", nivel = 1 } }
+        end,
+        esCriatura = function(plantilla) return plantilla == "p-goblin" end,
+    }
+end
+
+local MODS = { "BG3Arena", "BG3BotinSorpresa", "BG3DadoTrucado", "BG3Menu", "BG3ModsItems", "BG3PasoLigero", "BG3Reunion" }
 
 local function juego()
     local mundo = Falso.nuevo({
         grupo = { ANA, LUIS },
-        sustitutos = { ["BG3BotinSorpresa/Shared/Fuente.lua"] = fuenteDeBotin() },
+        sustitutos = {
+            ["BG3BotinSorpresa/Shared/Fuente.lua"] = fuenteDeBotin(),
+            ["BG3Arena/Shared/Fuente.lua"] = fuenteDeArena(),
+        },
     })
     for _, modulo in ipairs(MODS) do
         mundo.cargar(modulo)
@@ -252,18 +265,19 @@ local function sinErrores(mundo)
     igual(table.concat(mundo.avisos, " | "), "", "avisos en el registro")
 end
 
-prueba("los cinco mods salen en el menú, en su orden y sin errores", function()
+prueba("los seis mods salen en el menú, en su orden y sin errores", function()
     local mundo = juego()
     local lista, rechazados = Registro.secciones(mundo.mods)
     igual(#rechazados, 0, "secciones rechazadas")
-    igual(#lista, 5)
+    igual(#lista, 6)
     local _, secciones = abrir(mundo)
-    igual(#secciones, 5)
+    igual(#secciones, 6)
     igual(secciones[1].Label, "Objetos a pedido")
     igual(secciones[2].Label, "Dado trucado")
     igual(secciones[3].Label, "Paso ligero")
     igual(secciones[4].Label, "Reunión")
     igual(secciones[5].Label, "Botín sorpresa")
+    igual(secciones[6].Label, "Arena")
     for _, cabecera in ipairs(secciones) do
         igual(cabecera.DefaultOpen, true, cabecera.Label .. " abierta")
         assert(string.find(Falso.textos(cabecera), "Atajo: Ctrl + Shift + letra", 1, true), cabecera.Label .. " dice su atajo")
@@ -504,7 +518,7 @@ prueba("una sección mal escrita se avisa en el registro y no rompe el menú", f
     local mundo = juego()
     mundo.mods.ModRoto = { SeccionMenu = { titulo = "Rota" } }
     local _, secciones = abrir(mundo)
-    igual(#secciones, 5)
+    igual(#secciones, 6)
     igual(#mundo.avisos, 1)
     assert(string.find(mundo.avisos[1], "ModRoto", 1, true))
 end)
@@ -514,7 +528,7 @@ prueba("una sección que falla al dibujarse no deja a las demás sin salir", fun
     Falso.cabecerasRotas["Paso ligero"] = true
     local ok, err = pcall(function()
         local _, secciones = abrir(mundo)
-        igual(#secciones, 4)
+        igual(#secciones, 5)
         igual(secciones["Paso ligero"], nil)
         igual(Falso.buscar(secciones["Dado trucado"], "casilla", "Activo").Checked, true)
         igual(Falso.buscar(secciones["Botín sorpresa"], "deslizador", "Probabilidad por enemigo").Value[1], 25)

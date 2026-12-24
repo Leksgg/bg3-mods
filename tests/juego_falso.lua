@@ -106,6 +106,44 @@ function METODOS.AddSeparator(padre)
     return anadir(padre, "separador", "")
 end
 
+function METODOS.AddInputText(padre, etiqueta, texto)
+    assert(type(etiqueta) == "string", "AddInputText quiere una etiqueta")
+    local campo = anadir(padre, "campo", etiqueta)
+    campo.Text = texto or ""
+    return campo
+end
+
+function METODOS.AddInputInt(padre, etiqueta, valor)
+    assert(type(etiqueta) == "string", "AddInputInt quiere una etiqueta")
+    local campo = anadir(padre, "numero", etiqueta)
+    campo.Value = { valor or 0, 0, 0, 0 }
+    return campo
+end
+
+function METODOS.AddChildWindow(padre, etiqueta)
+    assert(type(etiqueta) == "string", "AddChildWindow quiere una etiqueta")
+    return anadir(padre, "marco", etiqueta)
+end
+
+function METODOS.AddTable(padre, etiqueta, columnas)
+    assert(type(etiqueta) == "string" and type(columnas) == "number", "AddTable quiere una etiqueta y las columnas")
+    return anadir(padre, "tabla", etiqueta)
+end
+
+function METODOS.AddRow(padre)
+    assert(padre.tipo == "tabla", "AddRow es de una tabla")
+    return anadir(padre, "fila", "")
+end
+
+function METODOS.AddCell(padre)
+    assert(padre.tipo == "fila", "AddCell es de una fila")
+    return anadir(padre, "celda", "")
+end
+
+function METODOS.RemoveAllChildren(padre)
+    padre.hijos = {}
+end
+
 function METODOS.SetPos() end
 function METODOS.SetSize() end
 
@@ -153,6 +191,10 @@ function Falso.nuevo(opciones)
         avisos = {},
         ordenes = {},     -- las llamadas a Osi que cambian algo
         velocidad = {},   -- la carrera de la plantilla de cada personaje
+        posicion = {},    -- dónde está cada personaje: { x, y, z }
+        criaturas = {},   -- lo que ha creado CreateAt: identificador -> { plantilla, x, y, z, muerta }
+        sinSuelo = false, -- si es true, el juego no encuentra sitio libre en ningún lado
+        cursor = nil,     -- lo que da el juego para el cursor: { Position = { x, y, z } }
         sinServidor = {}, -- mods cuyo servidor no contesta
     }
     local canales = {}
@@ -160,7 +202,9 @@ function Falso.nuevo(opciones)
     local temporizadores = {}
     for _, personaje in ipairs(mundo.grupo) do
         mundo.velocidad[personaje] = 3.75
+        mundo.posicion[personaje] = { 100, 5, 200 }
     end
+    local creadas = 0
 
     local function ordenar(nombre)
         return function(...)
@@ -183,10 +227,43 @@ function Falso.nuevo(opciones)
         IsSummon = function() return 0 end,
         IsBoss = function() return 0 end,
         IsInCombat = function() return 0 end,
-        IsDead = function() return 0 end,
+        IsDead = function(quien)
+            local criatura = mundo.criaturas[quien]
+            return criatura ~= nil and criatura.muerta and 1 or 0
+        end,
         IsPartyMember = function() return 1 end,
         CharacterGetOwner = function() return nil end,
-        FindValidPosition = function(x, y, z) return x, y, z end,
+        FindValidPosition = function(x, y, z)
+            if mundo.sinSuelo then
+                return nil
+            end
+            return x, y, z
+        end,
+        GetPosition = function(personaje)
+            local punto = mundo.posicion[personaje]
+            if punto == nil then
+                return nil
+            end
+            return punto[1], punto[2], punto[3]
+        end,
+        CreateAt = function(plantilla, x, y, z, temporal, animacion, evento)
+            assert(type(plantilla) == "string" and type(x) == "number" and type(y) == "number" and type(z) == "number",
+                "CreateAt quiere una plantilla y tres números")
+            assert(type(temporal) == "number" and type(animacion) == "number" and type(evento) == "string",
+                "CreateAt quiere temporal, animación y evento")
+            creadas = creadas + 1
+            local criatura = string.format("criatura-%04d-0000-0000-0000-000000000000", creadas)
+            mundo.criaturas[criatura] = { plantilla = plantilla, x = x, y = y, z = z, temporal = temporal }
+            return criatura
+        end,
+        Exists = function(quien)
+            return mundo.criaturas[quien] ~= nil and 1 or 0
+        end,
+        SetOnStage = ordenar("SetOnStage"),
+        SetRelationTemporaryHostile = ordenar("SetRelationTemporaryHostile"),
+        RequestDeleteTemporary = function(quien)
+            mundo.criaturas[quien] = nil
+        end,
         TemplateAddTo = ordenar("TemplateAddTo"),
         AddBoosts = ordenar("AddBoosts"),
         RemoveBoosts = ordenar("RemoveBoosts"),
@@ -275,6 +352,11 @@ function Falso.nuevo(opciones)
                     end,
                 })
                 return { ServerCharacter = { Template = plantilla } }
+            end,
+        }
+        Ext.ClientUI = {
+            GetPickingHelper = function()
+                return { Inner = mundo.cursor }
             end,
         }
         Ext.IMGUI = {
