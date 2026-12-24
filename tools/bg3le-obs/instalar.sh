@@ -67,7 +67,7 @@ if texto.count(ancla) != 1:
              "Revisa si esa versión todavía necesita el arreglo.")
 
 bloque = (
-    '    # >>> bg3le-dlfix (bg3-Mods-Items)\n'
+    '    # >>> bg3le-dlfix (bg3-mods)\n'
     '    # Con la captura de OBS precargada, bg3le se cuelga al arrancar. Esta\n'
     '    # librería, puesta antes que la de OBS, lo evita. Sin OBS no se añade.\n'
     '    case "${LD_PRELOAD:-}" in\n'

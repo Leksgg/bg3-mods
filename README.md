@@ -1,20 +1,42 @@
-# BG3 Mods Items
+# BG3 Mods
 
-Tres mods de Script Extender para Baldur's Gate 3, independientes entre sí:
+Cuatro mods de Script Extender para Baldur's Gate 3. Son independientes entre sí: instalas solo los que quieras.
 
-- **BG3ModsItems (objetos a pedido):** una ventana dentro del juego donde buscas cualquier arma, armadura o pieza de equipo que ya exista en el juego y la añades al inventario del personaje que controlas. Los consumibles, la comida y la ropa de campamento no aparecen.
-- **BG3DadoTrucado (dado trucado):** mientras está activo, las tiradas de todo tu grupo salen siempre 20 y los ataques que aciertan son críticos.
-- **BG3PasoLigero (paso ligero):** mientras está activo, tu grupo corre más rápido fuera de combate. El movimiento en combate no cambia.
+| Mod | Qué hace | Atajo | Estado |
+| --- | --- | --- | --- |
+| **BG3ModsItems** (objetos a pedido) | Una ventana dentro del juego para buscar cualquier arma, armadura o pieza de equipo que ya exista y añadirla a tu inventario | Ctrl + Shift + la letra «o» | Probado en el juego |
+| **BG3DadoTrucado** (dado trucado) | Las tiradas de todo tu grupo salen siempre 20 y los ataques que aciertan son críticos | Ctrl + Shift + la letra «d» | Probado en el juego |
+| **BG3PasoLigero** (paso ligero) | Tu grupo corre al doble de velocidad fuera de combate | Ctrl + Shift + la letra «v» | Probado en el juego |
+| **BG3Reunion** (reunión) | Trae a todo tu grupo a tu lado, o te lleva con tu grupo enlazado al punto del cursor | Ctrl + Shift + la letra «r» y Ctrl + Shift + la letra «t» | Sin probar en el juego todavía |
+
+Todo se ha hecho y probado en la versión nativa de Linux con bg3le 0.4.8. En Windows no se ha probado.
 
 ## Requisitos
 
 - Script Extender con API v33 o superior:
   - En la versión nativa de Linux: [bg3le](https://github.com/lenonk/bg3le).
   - En Windows o con Proton: [bg3se](https://github.com/Norbyte/bg3se).
-- No depende de otros mods.
+- No dependen de otros mods.
+
+## Instalación
+
+Todavía no hay paquetes `.pak`. De momento los mods se instalan sueltos, en Linux y con bg3le:
+
+```sh
+git clone https://github.com/Leksgg/bg3-mods.git
+cd bg3-mods
+tools/instalar-local.sh                  # copia los cuatro mods
+tools/instalar-local.sh BG3PasoLigero    # o solo el que digas
+tools/instalar-local.sh --quitar         # los quita (también vale con un nombre)
+```
+
+Después abre el juego y carga una partida. bg3le carga los mods sueltos de `~/.local/share/bg3le/mods/Mods/` sin que haga falta añadirlos al orden de carga.
+
+Antes de quitar el dado trucado, desactívalo en la partida y guarda: sus efectos se guardan con ella.
 
 ## Uso de los objetos a pedido
 
+- **Qué incluye:** armas, armaduras y piezas de equipo. Los consumibles, la comida y la ropa de campamento no aparecen.
 - **Abrir o cerrar la ventana:** Ctrl + Shift + la letra «o». También vale Ctrl + Shift + el número cero, porque la letra y el número se confunden al leerlos. Otra forma: el comando `!objetos` en la consola de Script Extender.
 - **Filtros:** busca por nombre, por lo que hace el objeto («fuerza», «sigilo», «+2») o por ID interno (`WPN_Longsword_1`), sin importar tildes ni mayúsculas, y filtra por tipo de pieza, por rareza y por característica (Fuerza, Destreza, Constitución, Inteligencia, Sabiduría o Carisma). Un objeto entra en una característica si la sube o si da bonificador o ventaja en sus tiradas de salvación o pruebas; un requisito («si tu Fuerza es menor de 13») no cuenta.
 - **Cómo reconocer cada objeto:** cada fila lleva el icono del inventario. Al pasar el ratón por el icono o el nombre sale una ficha con lo que hace el objeto al equiparlo (daño o clase de armadura, efectos, pasivas y conjuros), la leyenda del juego, el ID interno y la plantilla. Un efecto que el mod no sabe traducir sale tal cual lo guarda el juego, detrás de «Efecto:».
@@ -37,6 +59,16 @@ Tres mods de Script Extender para Baldur's Gate 3, independientes entre sí:
 - **A quién:** a todos los personajes del grupo, también a los que entren después. A quien sale del grupo se le devuelve su velocidad. Las invocaciones y los familiares no están incluidos. Un personaje cuya plantilla no corre a la velocidad normal (una forma animal, por ejemplo) se deja como está.
 - **Activar y desactivar:** nace activo. Ctrl + Shift + la letra «v» lo apaga o lo enciende para todo el grupo, y un aviso en pantalla dice cómo ha quedado durante unos segundos. El mismo aviso sale al entrar en la partida. El estado se guarda con la partida. También vale, en la consola del servidor de Script Extender, `!paso off`, `!paso on` y `!paso`.
 - **Desinstalarlo:** no deja rastro en la partida. El cambio vive en la memoria del juego: al quitar el mod y reiniciar el juego, todo corre a su velocidad.
+
+## Uso de la reunión
+
+Este mod está escrito y sus pruebas unitarias pasan, pero todavía no se ha probado dentro del juego. Lo que sigue es lo que debe hacer.
+
+- **Reunir al grupo:** Ctrl + Shift + la letra «r». Todos los personajes del grupo aparecen junto al que controlas, con sus invocaciones. Los muertos se quedan donde están.
+- **Saltar al cursor:** apunta con el cursor a un punto del suelo y pulsa Ctrl + Shift + la letra «t». Viaja el personaje que controlas con los que lleve enlazados; los que hayas separado del grupo se quedan. El juego elige el sitio libre más cercano al punto, hasta 3 metros.
+- **Cuándo no funciona:** si alguien del grupo está en combate, o si cerca del punto no hay sitio donde quepa el personaje. Un aviso en pantalla dice el motivo.
+- **Consola:** `!reunir` y `!saltar x y z` en la del servidor; `!punto` en la del cliente escribe en el registro qué punto da el juego para el cursor.
+- **Desinstalarlo:** no deja rastro en la partida.
 
 ## Estructura
 
@@ -72,11 +104,21 @@ Mods/BG3PasoLigero/
     Server/Correr.lua              cambia la velocidad de carrera del grupo y atiende el interruptor
     Shared/Canal.lua               canal de red entre cliente y servidor
     Shared/Paso.lua                lógica pura: a quién se le cambia la carrera y cuándo se devuelve
+Mods/BG3Reunion/
+  meta.lsx, ScriptExtender/Config.json
+  ScriptExtender/Lua/
+    BootstrapServer.lua            carga los viajes
+    BootstrapClient.lua            carga los atajos
+    Client/Atajos.lua              los dos atajos, el punto del cursor y el aviso en pantalla
+    Server/Viajar.lua              teletransporta con las órdenes del juego y atiende la consola
+    Shared/Canal.lua               canal de red entre cliente y servidor
+    Shared/Viaje.lua               lógica pura: quién viaja, cuándo se puede y a dónde
 tests/test_catalogo.lua            pruebas de Catalogo.lua sin el juego
 tests/test_efectos.lua             pruebas de Efectos.lua sin el juego
 tests/test_dado.lua                pruebas de Dado.lua sin el juego
 tests/test_tesoro.lua              pruebas de Tesoro.lua sin el juego
 tests/test_paso.lua                pruebas de Paso.lua sin el juego
+tests/test_viaje.lua               pruebas de Viaje.lua sin el juego
 tools/instalar-local.sh            copia los mods sueltos a la carpeta de bg3le
 tools/bg3le-obs/                   arreglo para usar bg3le con obs-gamecapture
 ```
@@ -93,11 +135,14 @@ luajit tests/test_efectos.lua      # pruebas unitarias de los efectos
 luajit tests/test_dado.lua         # pruebas unitarias del dado trucado
 luajit tests/test_tesoro.lua       # pruebas unitarias de la entrega por stats
 luajit tests/test_paso.lua         # pruebas unitarias del paso ligero
-tools/instalar-local.sh            # copia el mod a ~/.local/share/bg3le/mods/Mods/
-tools/instalar-local.sh --quitar   # lo quita
+luajit tests/test_viaje.lua        # pruebas unitarias de la reunión
+tools/instalar-local.sh            # copia los mods a ~/.local/share/bg3le/mods/Mods/
+tools/instalar-local.sh --quitar   # los quita
 ```
 
-bg3le carga los mods sueltos de `~/.local/share/bg3le/mods/Mods/` sin que haga falta añadirlos al orden de carga. El registro de cada partida está en `~/.local/share/bg3le/logs/`.
+Las pruebas cubren la lógica pura de cada mod (la carpeta `Shared/`) y no necesitan el juego ni conexión. Lo que toca el juego se prueba a mano dentro de él.
+
+El juego vuelve a leer el Lua de los mods al cargar una partida: tras cambiar un mod, basta con instalarlo de nuevo y cargar, sin reiniciar el juego. El registro de cada partida está en `~/.local/share/bg3le/logs/`.
 
 ## Si lanzas el juego con obs-gamecapture
 
@@ -108,8 +153,11 @@ Con bg3le 0.4.8, si el juego se lanza con `obs-gamecapture` y el Steam Overlay e
 - **Qué no toca:** las opciones de lanzamiento de Steam, el Steam Overlay y OBS. Si `obs-gamecapture` no está, la librería ni se carga.
 - **Cuándo ejecutarlo:** después de instalar bg3le, y otra vez tras cada actualización de bg3le, porque su instalador reescribe el lanzador. Necesita `gcc`.
 - **Quitar:** `tools/bg3le-obs/instalar.sh --quitar` deja el lanzador como venía.
-- **Probado:** con un programa de prueba, fuera y dentro del contenedor de Steam y con la misma cadena de lanzamiento. Sin el arreglo se cuelga; con él da los mismos resultados que el Steam Overlay y bg3le solos. Con el juego real todavía no está probado.
+- **Probado:** con un programa de prueba, fuera y dentro del contenedor de Steam y con la misma cadena de lanzamiento. Sin el arreglo se cuelga; con él da los mismos resultados que el Steam Overlay y bg3le solos. También con el juego real: arranca con bg3le 0.4.8, el arreglo, la captura de OBS y el Steam Overlay cargados a la vez.
 
 ## Pendiente
 
-Para publicar el mod hay que empaquetarlo en un `.pak` (LSPK). Todavía no está hecho.
+- Probar la reunión dentro del juego.
+- Empaquetar cada mod en un `.pak` (LSPK) y publicarlos como descarga.
+- Añadir la licencia.
+- Probar en Windows con bg3se.
