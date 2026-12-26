@@ -33,7 +33,7 @@ end
 
 local controles = {
     { tipo = "interruptor", clave = "activo", nombre = "Activo" },
-    { tipo = "entero", clave = "probabilidad", nombre = "Probabilidad por enemigo (%)", min = 0, max = 100 },
+    { tipo = "entero", clave = "probabilidad", nombre = "Probabilidad (%)", min = 0, max = 100 },
     { tipo = "texto", nombre = "Peso de cada rareza: cuanto más alto, más veces cae. Con 0, no cae nunca." },
 }
 

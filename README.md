@@ -46,7 +46,7 @@ Antes de quitar el dado trucado, desactívalo en la partida y guarda: sus efecto
 Este mod está escrito y sus pruebas pasan, pero todavía no se ha probado dentro del juego. Lo que sigue es lo que debe hacer.
 
 - **Abrir o cerrar:** Ctrl + Shift + la letra «m».
-- **Qué enseña:** una sección por cada mod instalado, con lo que hace, su atajo, cómo está ahora y sus ajustes. Al abrirse pregunta el estado al juego; el botón «Actualizar» lo vuelve a preguntar (por ejemplo, si has usado el atajo de un mod con el menú abierto).
+- **Qué enseña:** una sección por cada mod instalado, que empieza plegada (se abre al pulsar su nombre), con lo que hace, su atajo, cómo está ahora y sus ajustes. Al abrirse pregunta el estado al juego; el botón «Actualizar» lo vuelve a preguntar (por ejemplo, si has usado el atajo de un mod con el menú abierto).
 - **Ajustes de cada mod:**
 
   | Mod | Qué se puede cambiar |

@@ -273,7 +273,7 @@ SeccionMenu = {
         {
             tipo = "entero",
             clave = "distancia",
-            nombre = "Distancia a la que aparecen (m)",
+            nombre = "Distancia (m)",
             min = Arena.DISTANCIA_MIN,
             max = Arena.DISTANCIA_MAX,
         },

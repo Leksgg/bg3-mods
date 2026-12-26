@@ -279,7 +279,7 @@ prueba("los seis mods salen en el menú, en su orden y sin errores", function()
     igual(secciones[5].Label, "Botín sorpresa")
     igual(secciones[6].Label, "Arena")
     for _, cabecera in ipairs(secciones) do
-        igual(cabecera.DefaultOpen, true, cabecera.Label .. " abierta")
+        igual(cabecera.DefaultOpen, false, cabecera.Label .. " plegada")
         assert(string.find(Falso.textos(cabecera), "Atajo: Ctrl + Shift + letra", 1, true), cabecera.Label .. " dice su atajo")
     end
     sinErrores(mundo)
@@ -299,7 +299,7 @@ prueba("al abrirse enseña cómo está cada mod", function()
 
     local botin = s["Botín sorpresa"]
     igual(Falso.buscar(botin, "casilla", "Activo").Checked, true)
-    igual(Falso.buscar(botin, "deslizador", "Probabilidad por enemigo").Value[1], 25)
+    igual(Falso.buscar(botin, "deslizador", "Probabilidad").Value[1], 25)
     igual(Falso.buscar(botin, "deslizador", "Común").Value[1], 40)
     igual(Falso.buscar(botin, "deslizador", "Poco común").Value[1], 30)
     igual(Falso.buscar(botin, "deslizador", "Rara").Value[1], 18)
@@ -398,7 +398,7 @@ prueba("un deslizador del botín manda el valor cuando se deja de mover", functi
     local mundo = juego()
     local _, s = abrir(mundo)
     local guardado = mundo.servidor.BG3BotinSorpresa.PersistentVars
-    local deslizador = Falso.buscar(s["Botín sorpresa"], "deslizador", "Probabilidad por enemigo")
+    local deslizador = Falso.buscar(s["Botín sorpresa"], "deslizador", "Probabilidad")
     -- Se cuentan los valores que el menú manda al mod.
     local mandados = {}
     local seccion = mundo.mods.BG3BotinSorpresa.SeccionMenu
@@ -531,7 +531,7 @@ prueba("una sección que falla al dibujarse no deja a las demás sin salir", fun
         igual(#secciones, 5)
         igual(secciones["Paso ligero"], nil)
         igual(Falso.buscar(secciones["Dado trucado"], "casilla", "Activo").Checked, true)
-        igual(Falso.buscar(secciones["Botín sorpresa"], "deslizador", "Probabilidad por enemigo").Value[1], 25)
+        igual(Falso.buscar(secciones["Botín sorpresa"], "deslizador", "Probabilidad").Value[1], 25)
         igual(#mundo.errores, 1, "queda en el registro")
         assert(string.find(mundo.errores[1], "dibujar la sección de BG3PasoLigero", 1, true), mundo.errores[1])
     end)

@@ -137,7 +137,7 @@ local function anadirSeccion(ventana, entrada)
     local seccion = entrada.seccion
     local bloque = { mod = entrada.mod, seccion = seccion, pares = {}, pedido = 0 }
     local padre = ventana:AddCollapsingHeader(seccion.titulo)
-    padre.DefaultOpen = true
+    padre.DefaultOpen = false
     if type(seccion.descripcion) == "string" then
         padre:AddText(seccion.descripcion).TextWrapPos = ANCHO_TEXTO
     end

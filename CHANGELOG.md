@@ -2,6 +2,13 @@
 
 Cambios de los mods, por fecha y con lo más reciente arriba. Todavía no hay versiones publicadas como descarga, así que cada entrada es un día de trabajo subido a `main`.
 
+## 2026-12-26
+El menú de mods, más fácil de recorrer.
+
++ Cambiado
+  + Menú de mods / Las secciones empiezan plegadas: se ven todos los mods de un vistazo y abres el que quieras.
+  + Menú de mods / Nombres más cortos en los ajustes de la probabilidad del botín y de la distancia de la arena.
+
 ## 2026-12-25
 Un mod nuevo: la arena, para invocar enemigos y pelear cuando quieras.
 

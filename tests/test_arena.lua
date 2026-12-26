@@ -759,7 +759,7 @@ prueba("la arena sale en el menú de mods con su distancia y sus botones", funct
     assert(seccion ~= nil, "la arena tiene sección")
     assert(string.find(Falso.textos(seccion), "cuidado en modo Honor", 1, true))
     assert(string.find(Falso.textos(seccion), "0 criatura(s) de la arena en pie.", 1, true))
-    local distancia = Falso.buscar(seccion, "deslizador", "Distancia a la que aparecen")
+    local distancia = Falso.buscar(seccion, "deslizador", "Distancia")
     igual(distancia.Value[1], 6)
     igual(distancia.Min[1], 2)
     igual(distancia.Max[1], 18)
